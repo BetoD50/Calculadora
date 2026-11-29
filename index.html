@@ -697,7 +697,7 @@ async function carregarMudancas(){
     h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:14px 0 4px;">Em promoção agora ('+pr.length+')</div>';
     if(!pr.length){h+='<div style="font-size:12px;color:#6b7280;">Nenhum anúncio ativo com preço riscado neste momento.</div>';}
     else{
-      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
+      h+='<div style="overflow:auto;max-height:440px;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
       pr.forEach(function(x){
         var de=Number(x.preco_original)||0, pa=Number(x.preco)||0, dsc=de>0?(1-pa/de)*100:0;
         h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;">'+nome(x)+'</td><td style="padding:6px 4px;color:#6b7280;text-decoration:line-through;">'+fmt(de)+'</td><td style="padding:6px 4px;font-weight:700;">'+fmt(pa)+'</td><td style="padding:6px 4px;color:#f59e0b;">'+dsc.toFixed(0)+'%</td>'
@@ -705,6 +705,7 @@ async function carregarMudancas(){
       });
       h+='</table></div>';
     }
+    var hML=h; h='';
     // ── Shopee (preço e promoção, copiados do Turbo Marketplace) ──
     var fq=function(d){var z=new Date(d);return z.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+z.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
     h+='<div style="border-top:2px solid #2a2f3e;margin-top:18px;padding-top:10px;font-size:13px;font-weight:700;color:#d1d5db;">🛍️ Shopee <span style="font-weight:400;color:#6b7280;font-size:11px;">'+(r.shopee_leitura?'— '+r.shopee_anuncios+' anúncios acompanhados · última cópia '+fq(r.shopee_leitura):'')+'</span></div>';
@@ -733,7 +734,7 @@ async function carregarMudancas(){
     h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:12px 0 4px;">Em promoção agora ('+sp.length+')</div>';
     if(!sp.length){h+='<div style="font-size:12px;color:#6b7280;">Nenhum anúncio com promoção neste momento.</div>';}
     else{
-      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
+      h+='<div style="overflow:auto;max-height:440px;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
       sp.forEach(function(x){
         var de=Number(x.preco_original)||0, pa=Number(x.preco)||0, dsc=de>0?(1-pa/de)*100:0;
         h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:240px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku||'sem SKU')+' · '+limparTxt(x.loja)+'</div></td><td style="padding:6px 4px;color:#6b7280;text-decoration:line-through;">'+fmt(de)+'</td><td style="padding:6px 4px;font-weight:700;">'+fmt(pa)+'</td><td style="padding:6px 4px;color:#f59e0b;">'+dsc.toFixed(0)+'%</td>'
@@ -741,9 +742,21 @@ async function carregarMudancas(){
       });
       h+='</table></div>';
     }
-    corpo.innerHTML=h;
+    var nML=(r.em_promocao||[]).length, nSH=(r.shopee_em_promocao||[]).length;
+    var aba=function(id,txt){return '<button id="mud-aba-'+id+'" onclick="abaMud(\''+id+'\')" style="padding:8px 14px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;font-weight:700;cursor:pointer;">'+txt+'</button>';};
+    corpo.innerHTML='<div style="display:flex;gap:8px;margin-bottom:8px;">'+aba('ml','🟡 Mercado Livre ('+nML+' em promoção)')+aba('sh','🛍️ Shopee ('+nSH+' em promoção)')+'</div>'
+      +'<div id="mud-p-ml">'+hML+'</div><div id="mud-p-sh" style="display:none;">'+h+'</div>';
+    abaMud(window._mudAba||'ml');
   }catch(e){st.style.color='#ef4444';st.textContent='⚠️ Não consegui carregar. Tente de novo.';}
   btn.disabled=false;
+}
+function abaMud(id){
+  window._mudAba=id;
+  ['ml','sh'].forEach(function(k){
+    var p=document.getElementById('mud-p-'+k), b=document.getElementById('mud-aba-'+k); if(!p||!b) return;
+    var on=k===id; p.style.display=on?'block':'none';
+    b.style.borderColor=on?'#60a5fa':'#374151'; b.style.color=on?'#60a5fa':'#9ca3af';
+  });
 }
 function usarProdutoVendido(sku){
   document.getElementById('tiny_sku').value=sku;
