@@ -76,6 +76,37 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 .cat-item.final { color: #22c55e; }
 .prod-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; }
 @media(max-width:600px){ .prod-bar { grid-template-columns: 1fr 1fr; } .prod-bar > div:first-child { grid-column: 1 / -1; } }
+
+/* ---- layout enxuto: resumo fixo no topo + cartoes que recolhem ---- */
+#resumo-topo{position:sticky;top:0;z-index:60;display:none;gap:8px;align-items:stretch;flex-wrap:wrap;margin:0 0 12px;padding:8px;background:rgba(11,14,20,.97);border:1.5px solid #22c55e;border-radius:12px;backdrop-filter:blur(6px);}
+#resumo-topo .rt-item{flex:1 1 70px;min-width:70px;text-align:center;padding:4px 6px;}
+#resumo-topo .rt-val{font-size:18px;font-weight:900;color:#fff;line-height:1.2;}
+#resumo-topo .rt-lab{font-size:9px;color:#9ca3af;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;}
+#resumo-topo .rt-ver{flex:2 1 150px;display:flex;align-items:center;justify-content:center;}
+.colapsavel>.card-title{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0;user-select:none;}
+.colapsavel>.card-title::after{content:'▾';font-size:14px;color:#6b7280;transition:transform .15s;}
+.colapsavel.fechado>.card-title::after{transform:rotate(-90deg);}
+.colapsavel.aberto>.card-title{margin-bottom:14px;}
+.colapsavel.fechado>.corpo-colapso{display:none!important;}
+.colapsavel.fechado{padding-top:14px;padding-bottom:14px;}
+.btn-detalhe{width:100%;margin:0 0 12px;padding:9px;border-radius:9px;border:1px dashed #2a2f3e;background:transparent;color:#9ca3af;font-size:12px;font-weight:700;cursor:pointer;}
+.cenarios.fechado-cen{display:none!important;}
+@media(max-width:600px){#resumo-topo .rt-val{font-size:16px;}.card{padding:14px;}}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px;}
+.layout>div{min-width:0;}
+@media(min-width:1000px){
+  .container{max-width:1320px;}
+  .layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;}
+  .col-dir{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;}
+  #resumo-topo{display:none!important;}
+}
+
+.det-enxuto{margin:0 0 11px;border:1px solid #1a1f2e;border-radius:9px;background:#0b0e14;}
+.det-enxuto>summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:700;color:#9ca3af;list-style:none;}
+.det-enxuto>summary::-webkit-details-marker{display:none;}
+.det-enxuto[open]>summary{border-bottom:1px solid #1a1f2e;}
+.det-enxuto>div{padding:10px 12px;margin:0;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -107,6 +138,14 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <button class="plat-tab ml active" onclick="setPlat('ml')">🟡 Mercado Livre</button>
 <button class="plat-tab sh" onclick="setPlat('sh')">🟠 Shopee</button>
 <button class="plat-tab tik" onclick="setPlat('tik')">⚫ TikTok Shop</button>
+</div>
+
+<div id="resumo-topo">
+<div class="rt-item"><div class="rt-val" id="rt-preco">—</div><div class="rt-lab" id="rt-preco-lab">Preço</div></div>
+<div class="rt-item"><div class="rt-val" id="rt-lucro">—</div><div class="rt-lab">Sobra por venda</div></div>
+<div class="rt-item"><div class="rt-val" id="rt-margem">—</div><div class="rt-lab">Margem</div></div>
+<div class="rt-item rt-ver" id="rt-ver"></div>
+<div id="rt-promo" style="display:none;flex:1 1 100%;font-size:12px;line-height:1.6;color:#fde68a;padding:6px 8px;border-top:1px solid #1a1f2e;"></div>
 </div>
 
 <div class="card">
@@ -1959,6 +1998,99 @@ window.addEventListener('DOMContentLoaded',function(){
   iniciarPersistencia();
   initML();
 });
+
+// ---- layout enxuto ----
+(function(){
+  function ini(){
+    var abertos={'card-veredito':1,'card-roas':1};
+    var recolher=['card-vendidos','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
+    // cartao "Meus Produtos" (sem id): o primeiro .card da pagina
+    var primeiro=document.querySelector('.container > .card');
+    var lista=[];
+    if(primeiro&&!primeiro.id){primeiro.id='card-meus-produtos';recolher.unshift('card-meus-produtos');}
+    recolher.forEach(function(id){
+      var c=document.getElementById(id);if(!c)return;
+      var t=c.querySelector(':scope > .card-title');if(!t)return;
+      var corpo=document.createElement('div');corpo.className='corpo-colapso';
+      while(t.nextSibling){corpo.appendChild(t.nextSibling);}
+      c.appendChild(corpo);
+      c.classList.add('colapsavel','fechado');
+      t.addEventListener('click',function(e){
+        if(e.target.closest('button,a,input,select'))return;
+        var f=c.classList.toggle('fechado');c.classList.toggle('aberto',!f);
+      });
+    });
+    // duas colunas: entradas (esq.) e resultados (dir.)
+    (function(){
+      var cont=document.querySelector('.container');if(!cont||document.getElementById('layout-2col'))return;
+      var pc=document.querySelector('.container > .card:not([id])');if(pc)pc.id='card-produto-custos';
+      var lay=document.createElement('div');lay.id='layout-2col';lay.className='layout';
+      var esq=document.createElement('div');esq.className='col-esq';
+      var dir=document.createElement('div');dir.className='col-dir';
+      lay.appendChild(esq);lay.appendChild(dir);
+      var ancora=document.getElementById('card-meus-produtos');
+      cont.insertBefore(lay,ancora);
+      ['card-meus-produtos','card-vendidos','card-produto-custos','card-promo'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
+      ['resultado-principal','metricas','card-veredito','card-roas','btn-cen','cenarios','card-comparativo-plats','card-comparativo-ml','card-kits','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
+    })();
+    // recolher blocos longos dentro de Produto e Custos (dimensoes e tabelas de taxa)
+    (function(){
+      function envolver(el,titulo){
+        if(!el||el.dataset.env)return;el.dataset.env='1';
+        var d=document.createElement('details');d.className='det-enxuto';
+        var sm=document.createElement('summary');sm.textContent=titulo;
+        el.parentNode.insertBefore(d,el);d.appendChild(sm);d.appendChild(el);
+      }
+      var dim=document.getElementById('dim_c');
+      if(dim){var bloco=dim.closest('div[style*="border-top"]');envolver(bloco,'📐 Dimensões da embalagem (toque para ver ou editar)');if(bloco){bloco.style.borderTop='0';bloco.style.paddingTop='0';}}
+      var ci=document.querySelector('#com-sh .com-info');envolver(ci,'📋 Ver tabela de comissão da Shopee');
+    })();
+    // botao para ver a conta linha a linha (cenarios)
+    var cen=document.getElementById('cenarios');
+    if(cen&&!document.getElementById('btn-cen')){
+      var b=document.createElement('button');b.id='btn-cen';b.className='btn-detalhe';b.type='button';
+      b.textContent='▾ Ver a conta linha por linha (custos, taxas, frete)';
+      cen.classList.add('fechado-cen');
+      b.onclick=function(){var f=cen.classList.toggle('fechado-cen');b.textContent=(f?'▾ Ver':'▴ Esconder')+' a conta linha por linha (custos, taxas, frete)';};
+      cen.parentNode.insertBefore(b,cen);
+    }
+    // resumo fixo no topo
+    var rt=document.getElementById('resumo-topo');
+    function txt(id){var e=document.getElementById(id);return e?e.textContent.trim():'';}
+    function atualizar(){
+      var rp=document.getElementById('resultado-principal');
+      var vis=rp&&rp.classList.contains('visible');
+      var lucro=txt('v-lucro'),marg=txt('v-margem');
+      if(!vis||lucro===''||lucro==='—'){rt.style.display='none';return;}
+      rt.style.display='flex';
+      var pv=parseFloat((document.getElementById('preco_venda')||{}).value);
+      document.getElementById('rt-preco').textContent=(pv>0)?('R$ '+pv.toFixed(2).replace('.',',')):txt('res-preco');
+      document.getElementById('rt-preco-lab').textContent=(pv>0)?'Preço de venda':'Preço sugerido';
+      document.getElementById('rt-lucro').textContent=lucro;
+      document.getElementById('rt-margem').textContent=marg;
+      var vt=document.getElementById('ver-topo');
+      var rv=document.getElementById('rt-ver');
+      var cv=document.getElementById('card-veredito');
+      if(vt&&vt.firstElementChild&&cv&&cv.style.display!=='none'){rv.innerHTML=vt.firstElementChild.outerHTML;}
+      else{
+        var m=parseFloat(marg.replace('%','').replace(',','.'));
+        var bo=(typeof MARGEM_BOA!=='undefined')?MARGEM_BOA:30, mi=(typeof MARGEM_MIN!=='undefined')?MARGEM_MIN:15, r;
+        if(isNaN(m))r=null;else if(m>=bo)r=['✅ VALE VENDER','#22c55e'];else if(m>=mi)r=['⚠️ MARGEM CURTA','#f59e0b'];else if(m>=0)r=['🟠 SÓ COMO ISCA','#f97316'];else r=['🔴 NÃO VALE','#ef4444'];
+        rv.innerHTML=r?'<span style="padding:5px 12px;border-radius:999px;border:1.5px solid '+r[1]+';color:'+r[1]+';font-size:12px;font-weight:800;">'+r[0]+'</span>':'';
+      }
+      var pr=document.getElementById('roas-promo'),rpr=document.getElementById('rt-promo');
+      if(pr&&pr.style.display!=='none'&&pr.innerHTML.trim()){rpr.innerHTML=pr.innerHTML;rpr.style.display='block';}else{rpr.style.display='none';rpr.innerHTML='';}
+    }
+    var alvos=['res-preco','res-label','v-lucro','v-margem','ver-topo','roas-promo'].map(function(i){return document.getElementById(i);}).filter(Boolean);
+    var mo=new MutationObserver(atualizar);
+    alvos.forEach(function(a){mo.observe(a,{childList:true,subtree:true,characterData:true});});
+    var rp0=document.getElementById('resultado-principal');
+    if(rp0)mo.observe(rp0,{attributes:true,attributeFilter:['class']});
+    var pr0=document.getElementById('roas-promo');if(pr0)mo.observe(pr0,{attributes:true,attributeFilter:['style']});
+    atualizar();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ini);else ini();
+})();
 </script>
 </body>
 </html>
