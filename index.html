@@ -200,6 +200,17 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 <p class="fonte-nota" style="margin-top:8px;">Margem = o que sobrou de verdade depois de custo, imposto, comissão e frete (imposto 8% e custo da sua tabela). "Após ads" tira também o gasto com anúncios. Toque em Calcular para abrir o produto na calculadora e testar outro preço. Os dados vêm das suas vendas no Mercado Livre e se atualizam sozinhos. A "tarifa ML real" é o que o ML cobrou de verdade (comissão + taxa fixa, quando tem) sobre o preço vendido. No Flex, o bônus do ML é estimado.</p>
 </div>
 
+<div class="card" id="card-mudancas">
+<div class="card-title neutro">🔔 O que mudou nos anúncios do Mercado Livre <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="mud-quando"></span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<button onclick="carregarMudancas()" id="btn-mudancas" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">🔔 Ver mudanças</button>
+<select id="mud-dias" onchange="carregarMudancas()" style="width:auto;margin:0;padding:8px;font-size:12px;"><option value="7">últimos 7 dias</option><option value="30" selected>últimos 30 dias</option><option value="90">últimos 90 dias</option></select>
+</div>
+<div id="mud-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
+<div id="mud-corpo" style="margin-top:8px;"></div>
+<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 3 em 3 horas e anota toda mudança de preço, promoção, status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
+</div>
+
 <div class="card">
 <div class="card-title neutro">💰 Produto e Custos</div>
 <div class="grid-3" style="margin-bottom:11px;">
@@ -618,6 +629,54 @@ function renderVendidos(){
       +'<td style="padding:6px 4px;"><button onclick="usarProdutoVendido(\''+limparTxt(x.sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button></td></tr>';
   });
   document.getElementById('vend-tabela').innerHTML=h;
+}
+// ── O que mudou nos anúncios (histórico guardado no Supabase) ──
+async function carregarMudancas(){
+  var st=document.getElementById('mud-status'), btn=document.getElementById('btn-mudancas'), corpo=document.getElementById('mud-corpo');
+  st.style.color='#6b7280'; st.textContent='⏳ Carregando...'; btn.disabled=true;
+  try{
+    var dias=parseInt(document.getElementById('mud-dias').value,10)||30;
+    var r=await supaRpc('mudancas_pin',{p_dias:dias});
+    if(r&&r.erro){st.style.color='#ef4444';st.textContent=r.erro==='bloqueado'?'🔒 Muitas tentativas de PIN. Aguarde 10 minutos.':'🔒 Precisa do PIN para ver o histórico.';btn.disabled=false;return;}
+    st.textContent='';
+    var q=document.getElementById('mud-quando');
+    if(r.ultima_leitura){var dt=new Date(r.ultima_leitura);q.textContent='— última leitura '+dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · '+r.anuncios+' anúncios acompanhados';}
+    var nome=function(x){return '<div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku||'sem SKU')+' · '+limparTxt(x.conta)+' · '+limparTxt(x.listing_id)+'</div>';};
+    var h='';
+    var mud=r.mudancas||[];
+    h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:4px 0;">Mudanças registradas ('+mud.length+')</div>';
+    if(!mud.length){h+='<div style="font-size:12px;color:#6b7280;padding:6px 0;">Nenhuma mudança registrada ainda neste período. O banco começou a acompanhar hoje; cada alteração a partir da próxima leitura aparece aqui.</div>';}
+    else{
+      var rot={preco:'Preço',preco_original:'Preço "de" (promoção)',status:'Status',estoque:'Estoque',titulo:'Título',logistica:'Envio',tipo_anuncio:'Tipo de anúncio',sku:'SKU',novo_anuncio:'Anúncio novo'};
+      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:left;"><th style="padding:4px;">Anúncio</th><th style="padding:4px;">O que mudou</th><th style="padding:4px;text-align:right;">Vendas/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th><th style="padding:4px;text-align:right;">Ads/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th></tr>';
+      mud.forEach(function(x){
+        var dt=new Date(x.quando);
+        var moeda=(x.campo==='preco'||x.campo==='preco_original'||x.campo==='novo_anuncio');
+        var f=function(v){if(v===''||v===null||v===undefined)return '—';return moeda&&!isNaN(Number(v))?fmt(Number(v)):limparTxt(v);};
+        var ud=x.un_dia_depois, ad=x.ads_dia_depois;
+        var corU=(ud===null||ud===undefined)?'#6b7280':(Number(ud)>Number(x.un_dia_antes)?'#22c55e':(Number(ud)<Number(x.un_dia_antes)?'#ef4444':'#9ca3af'));
+        h+='<tr style="border-top:1px solid #2a2f3e;vertical-align:top;"><td style="padding:6px 4px;max-width:220px;">'+nome(x)+'<div style="font-size:10px;color:#6b7280;">'+dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</div></td>'
+          +'<td style="padding:6px 4px;"><strong style="color:#f59e0b;">'+(rot[x.campo]||limparTxt(x.campo))+'</strong><div style="font-size:11px;color:#d1d5db;">'+f(x.antes)+' → '+f(x.depois)+'</div></td>'
+          +'<td style="padding:6px 4px;text-align:right;">'+Number(x.un_dia_antes||0).toFixed(2).replace('.',',')+' → <span style="color:'+corU+';font-weight:700;">'+((ud===null||ud===undefined)?'aguardando':Number(ud).toFixed(2).replace('.',','))+'</span></td>'
+          +'<td style="padding:6px 4px;text-align:right;">'+fmt(Number(x.ads_dia_antes||0))+' → '+((ad===null||ad===undefined)?'aguardando':fmt(Number(ad)))+'</td></tr>';
+      });
+      h+='</table></div>';
+    }
+    var pr=r.em_promocao||[];
+    h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:14px 0 4px;">Em promoção agora ('+pr.length+')</div>';
+    if(!pr.length){h+='<div style="font-size:12px;color:#6b7280;">Nenhum anúncio ativo com preço riscado neste momento.</div>';}
+    else{
+      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
+      pr.forEach(function(x){
+        var de=Number(x.preco_original)||0, pa=Number(x.preco)||0, dsc=de>0?(1-pa/de)*100:0;
+        h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;">'+nome(x)+'</td><td style="padding:6px 4px;color:#6b7280;text-decoration:line-through;">'+fmt(de)+'</td><td style="padding:6px 4px;font-weight:700;">'+fmt(pa)+'</td><td style="padding:6px 4px;color:#f59e0b;">'+dsc.toFixed(0)+'%</td>'
+          +'<td style="padding:6px 4px;">'+(x.sku?'<button onclick="usarProdutoVendido(\''+limparTxt(x.sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>':'')+'</td></tr>';
+      });
+      h+='</table></div>';
+    }
+    corpo.innerHTML=h;
+  }catch(e){st.style.color='#ef4444';st.textContent='⚠️ Não consegui carregar. Tente de novo.';}
+  btn.disabled=false;
 }
 function usarProdutoVendido(sku){
   document.getElementById('tiny_sku').value=sku;
@@ -2003,7 +2062,7 @@ window.addEventListener('DOMContentLoaded',function(){
 (function(){
   function ini(){
     var abertos={'card-veredito':1,'card-roas':1};
-    var recolher=['card-vendidos','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
+    var recolher=['card-vendidos','card-mudancas','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
     // cartao "Meus Produtos" (sem id): o primeiro .card da pagina
     var primeiro=document.querySelector('.container > .card');
     var lista=[];
@@ -2030,7 +2089,7 @@ window.addEventListener('DOMContentLoaded',function(){
       lay.appendChild(esq);lay.appendChild(dir);
       var ancora=document.getElementById('card-meus-produtos');
       cont.insertBefore(lay,ancora);
-      ['card-meus-produtos','card-vendidos','card-produto-custos','card-promo'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
+      ['card-meus-produtos','card-vendidos','card-mudancas','card-produto-custos','card-promo'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
       ['resultado-principal','metricas','card-veredito','card-roas','btn-cen','cenarios','card-comparativo-plats','card-comparativo-ml','card-kits','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
     })();
     // recolher blocos longos dentro de Produto e Custos (dimensoes e tabelas de taxa)
