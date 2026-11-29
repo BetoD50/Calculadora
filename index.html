@@ -215,7 +215,16 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 <input type="checkbox" id="sh_campanha" onchange="calc()" style="width:auto;margin:0;cursor:pointer;" />
 <label for="sh_campanha" style="margin:0;font-size:12px;color:#e2e8f0;cursor:pointer;">Participando de campanha Shopee <span style="color:#f59e0b;font-weight:700;">+2,5%</span></label>
 </div>
-<div class="com-info">Comissão Shopee automática por faixa de preço:<br><strong>Até R$7,99:</strong> 50% &nbsp;|&nbsp; <strong>R$8–R$79,99:</strong> 20% + R$4,50 &nbsp;|&nbsp; <strong>R$80–R$99,99:</strong> 14% + R$16<br><strong>R$100–R$199,99:</strong> 14% + R$20 &nbsp;|&nbsp; <strong>R$200 ou mais:</strong> 14% + R$26<br><span style="color:#4b5563;font-size:11px;">Teto de R$100 na comissão foi removido em março/2026.</span></div>
+<div style="margin-bottom:10px;padding:9px 12px;background:#0b0e14;border:1px solid #1a1f2e;border-radius:7px;">
+<label for="sh_afiliado" style="margin:0 0 6px;font-size:12px;color:#e2e8f0;">Afiliado da Shopee (campanha aberta)</label>
+<select id="sh_afiliado" onchange="calc()" style="width:100%;">
+<option value="0">Sem afiliado</option>
+<option value="2.1">Pedido indireto: 2,1% (+14% de serviço sobre a comissão)</option>
+<option value="7">Pedido direto: 7% (+14% de serviço sobre a comissão)</option>
+</select>
+<div style="font-size:10px;color:#6b7280;margin-top:5px;">Indireto: o cliente veio pelo link do afiliado e comprou outro item da loja. Direto: comprou o item que o afiliado divulgou. Nos seus pedidos de 11/2026, 14 de 17 foram indiretos.</div>
+</div>
+<div class="com-info">Comissão Shopee automática por faixa de preço (mais R$0,49 de Taxa de Devolução Fácil por pedido):<br><strong>Até R$7,99:</strong> 50% &nbsp;|&nbsp; <strong>R$8–R$79,99:</strong> 20% + R$4,50 &nbsp;|&nbsp; <strong>R$80–R$99,99:</strong> 14% + R$16<br><strong>R$100–R$199,99:</strong> 14% + R$20 &nbsp;|&nbsp; <strong>R$200 ou mais:</strong> 14% + R$26<br><span style="color:#4b5563;font-size:11px;">Teto de R$100 na comissão foi removido em março/2026.</span></div>
 </div>
 <div id="com-tik" style="display:none;"><div class="com-info">Comissão TikTok Shop automática por faixa de preço:<br><strong>Até R$50:</strong> 10% + R$4 &nbsp;|&nbsp; <strong>Acima R$50:</strong> 6% + R$6<br>Taxa de Envio (frete): <strong>6% sobre o valor do pedido</strong></div></div>
 </div>
@@ -234,6 +243,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 
 <div class="card" id="card-roas" style="display:none;border:1.5px solid #374151;">
 <div class="card-title neutro">📢 ROAS do anúncio — quanto o ads precisa vender <span id="roas-plat" style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;"></span></div>
+<div id="roas-promo" style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:8px;border:1px solid #92400e;background:rgba(245,158,11,.08);font-size:12px;line-height:1.7;color:#fde68a;"></div>
 <div id="roas-corpo" style="font-size:12px;line-height:1.7;color:#d1d5db;"></div>
 </div>
 <div class="card" id="card-kits" style="display:none;border:1.5px solid #374151;">
@@ -465,6 +475,7 @@ const ML_AJUSTE=[0,0.30,0.45,0.60,0.70,0.60,0.65,0.80];
 const ML_AJUSTE_ATE_KG=3;
 ML_FRETE.forEach(function(f){ if(f.max<=ML_AJUSTE_ATE_KG) f.v=f.v.map(function(x,c){return Math.round((x+ML_AJUSTE[c])*100)/100;}); });
 const ML_FAIXAS=[18.99,48.99,78.99,99.99,119.99,149.99,199.99,Infinity];
+const SH_DEVOL=0.49;
 const SH_COM=[{max:7.99,pct:0.50,fixo:0},{max:79.99,pct:0.20,fixo:4.5},{max:99.99,pct:0.14,fixo:16},{max:199.99,pct:0.14,fixo:20},{max:Infinity,pct:0.14,fixo:26}];
 const SH_FRETE=[{max:0.3,c:14},{max:0.5,c:17},{max:1,c:22},{max:2,c:28},{max:3,c:35},{max:5,c:45},{max:7,c:55},{max:10,c:65},{max:15,c:80},{max:20,c:95},{max:30,c:115},{max:Infinity,c:140}];
 const TIK_COM=[{max:50,pct:0.10,fixo:4},{max:Infinity,pct:0.06,fixo:6}];
@@ -596,6 +607,58 @@ function atualizarRoas(preco,lucroBase,nome,piorCaso){
   });
   h+='</table><div style="font-size:10px;color:#6b7280;margin-top:6px;">ROAS = quanto o anúncio vende para cada R$ 1 gasto. Se o ROAS real ficar abaixo do mínimo, a venda por anúncio dá menos lucro que a meta. Troque a plataforma no topo para ver ML, Shopee e TikTok.</div>';
   corpo.innerHTML=h;
+  atualizarPromoRoas();
+}
+
+// ── Promoção por anúncio (lida do sistema Turbo Marketplace; só leitura) ──
+var PROMO_URL='https://zjqzcaufgsjvpiueloxa.supabase.co', PROMO_KEY='sb_publishable_h2AyjDFvpwvOvr74gbZ7Qw_rYHDddtf';
+var promoDados=null, promoPend=null;
+function carregarPromo(){
+  if(promoDados) return Promise.resolve(promoDados);
+  if(promoPend) return promoPend;
+  promoPend=(async function(){
+    try{
+      for(var t=0;t<3;t++){
+        var resp=await fetch(PROMO_URL+'/rest/v1/rpc/calc_promocao_pin',{method:'POST',headers:{'apikey':PROMO_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:getPin()})});
+        var r=await resp.json();
+        if(r&&r.erro==='pin_invalido'){ if(!pedirPin(getPin()!=='')) return null; continue; }
+        if(r&&r.erro) return null;
+        promoDados=r; return r;
+      }
+    }catch(e){}
+    return null;
+  })().then(function(r){promoPend=null;return r;});
+  return promoPend;
+}
+function usarPrecoPromo(v){
+  var el=document.getElementById('preco_venda'); if(!el) return;
+  el.value=Number(v).toFixed(2); calc();
+}
+async function atualizarPromoRoas(){
+  var box=document.getElementById('roas-promo'); if(!box) return;
+  var sku=((document.getElementById('tiny_sku')||{}).value||'').trim().toUpperCase();
+  if(!sku||plat==='tik'){box.style.display='none';return;}
+  var d=await carregarPromo();
+  if(!d){box.style.display='none';return;}
+  var linhas=[];
+  var btn=function(v){return ' <button onclick="usarPrecoPromo('+v+')" style="margin-left:4px;padding:3px 8px;border-radius:6px;border:1px solid #b45309;background:transparent;color:#fbbf24;font-size:11px;font-weight:700;cursor:pointer;">Ver ROAS nesse preço</button>';};
+  if(plat==='sh'){
+    (d.shopee||[]).filter(function(x){return String(x.sku||'').toUpperCase()===sku||String(x.sku_anuncio||'').toUpperCase()===sku;}).slice(0,4).forEach(function(x){
+      if(x.em_promocao){var dd=(1-x.preco/x.preco_original)*100;linhas.push('🔥 <strong>Em promoção na Shopee</strong> ('+limparTxt(x.loja)+'): '+fmt(x.preco)+' <span style="color:#a16207;">(preço original '+fmt(x.preco_original)+', −'+dd.toFixed(0)+'%)</span>'+btn(x.preco));}
+      else linhas.push('Shopee ('+limparTxt(x.loja)+'): sem promoção, preço '+fmt(x.preco)+'.');
+    });
+  } else if(plat==='ml'){
+    if(!vendDados){try{var r=await supaRpc('margem_real_pin',{});if(r&&r.itens)vendDados=r.itens;}catch(e){}}
+    var ids={};(vendDados||[]).forEach(function(x){if(String(x.sku||'').toUpperCase()===sku&&x.listing_id)ids[x.listing_id]=1;});
+    (d.ml||[]).filter(function(x){return ids[x.item_id];}).slice(0,4).forEach(function(x){
+      var f=function(v){var q=String(v).split('-');return q[2]+'/'+q[1];};
+      if(x.em_promocao){var dd=(1-x.preco_vendido/x.preco_cheio)*100;linhas.push('🔥 <strong>Anúncio '+limparTxt(x.item_id)+' vendeu em promoção</strong> ('+f(x.data)+'): '+fmt(x.preco_vendido)+' <span style="color:#a16207;">(preço cheio '+fmt(x.preco_cheio)+', −'+dd.toFixed(0)+'%'+(x.forma?', '+limparTxt(x.forma):'')+')</span>'+btn(x.preco_vendido));}
+      else linhas.push('Anúncio '+limparTxt(x.item_id)+': última venda sem promoção ('+f(x.data)+'), '+fmt(x.preco_vendido)+'.');
+    });
+  }
+  if(!linhas.length){box.style.display='none';return;}
+  box.style.display='block';
+  box.innerHTML=linhas.join('<br>')+'<div style="font-size:10px;color:#a16207;margin-top:4px;">Na promoção o preço cai e a comissão e o frete quase não, então o ROAS mínimo sobe. Use o botão para ver o ROAS no preço da promoção.</div>';
 }
 // ── Painel de promoção: cupom máximo, piso, ACOS que empata e tabela de cupons (Mercado Livre) ──
 function lucroPromoPior(cb,impPct,p,afil){
@@ -918,8 +981,11 @@ function getComissao(preco,platOverride){
     var extra=(camp&&camp.checked)?0.025:0;
     for(const f of SH_COM){
       if(preco<=f.max){
-        var total=preco*(f.pct+extra)+f.fixo;
-        var lbl=(f.pct*100).toFixed(0)+'%'+(extra>0?' + 2,5% campanha':'')+(f.fixo>0?' + R$'+f.fixo:'');
+        var afEl=document.getElementById('sh_afiliado');
+        var afPct=(afEl?parseFloat(afEl.value):0)||0;
+        var afVal=preco*(afPct/100)*1.14;
+        var total=preco*(f.pct+extra)+f.fixo+SH_DEVOL+afVal;
+        var lbl=(f.pct*100).toFixed(0)+'%'+(extra>0?' + 2,5% campanha':'')+(f.fixo>0?' + R$'+f.fixo:'')+' + R$0,49 devolução'+(afPct>0?' + afiliado '+(afPct*1.14).toFixed(1).replace('.',',')+'%':'');
         return{val:total,label:lbl};
       }
     }
@@ -1725,7 +1791,7 @@ async function buscarFreteRealML(){
 // ═══════════════════════════════════
 var LS_ULTIMO='calc_ultimo_v1';
 var LS_PRODUTOS='calc_produtos_v1';
-var CAMPOS=['prod_nome','tiny_sku','custo','imposto','margem','outros','preco_venda','peso_global','dim_c','dim_l','dim_a','ml-com-pct','ml-frete-manual','promo_pct','cupom_pct','afiliado_pct','ads_gasto','ads_receita_ads','ads_receita_total'];
+var CAMPOS=['prod_nome','tiny_sku','custo','imposto','margem','outros','preco_venda','peso_global','dim_c','dim_l','dim_a','ml-com-pct','ml-frete-manual','promo_pct','cupom_pct','afiliado_pct','sh_afiliado','ads_gasto','ads_receita_ads','ads_receita_total'];
 
 function lsGet(chave,padrao){
   try{var v=localStorage.getItem(chave);return v?JSON.parse(v):padrao;}catch(e){return padrao;}
@@ -1830,7 +1896,7 @@ function limparTudo(){
     if(id==='imposto')el.value='8';
     else if(id==='margem')el.value='30';
     else if(id==='ml-com-pct')el.value=classicoBase;
-    else if(id==='outros'||id==='promo_pct'||id==='cupom_pct'||id==='afiliado_pct')el.value='0';
+    else if(id==='outros'||id==='promo_pct'||id==='cupom_pct'||id==='afiliado_pct'||id==='sh_afiliado')el.value='0';
     else el.value='';
   });
   var camp=document.getElementById('sh_campanha');
