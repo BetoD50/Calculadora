@@ -208,7 +208,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 </div>
 <div id="mud-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
 <div id="mud-corpo" style="margin-top:8px;"></div>
-<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 3 em 3 horas e anota toda mudança de preço, promoção, status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
+<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 3 em 3 horas e anota toda mudança de preço, promoção, status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). A Shopee é copiada do Turbo Marketplace (só preço e promoção, sem vendas por mudança). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
 </div>
 
 <div class="card">
@@ -670,6 +670,43 @@ async function carregarMudancas(){
       pr.forEach(function(x){
         var de=Number(x.preco_original)||0, pa=Number(x.preco)||0, dsc=de>0?(1-pa/de)*100:0;
         h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;">'+nome(x)+'</td><td style="padding:6px 4px;color:#6b7280;text-decoration:line-through;">'+fmt(de)+'</td><td style="padding:6px 4px;font-weight:700;">'+fmt(pa)+'</td><td style="padding:6px 4px;color:#f59e0b;">'+dsc.toFixed(0)+'%</td>'
+          +'<td style="padding:6px 4px;">'+(x.sku?'<button onclick="usarProdutoVendido(\''+limparTxt(x.sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>':'')+'</td></tr>';
+      });
+      h+='</table></div>';
+    }
+    // ── Shopee (preço e promoção, copiados do Turbo Marketplace) ──
+    var fq=function(d){var z=new Date(d);return z.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+z.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+    h+='<div style="border-top:2px solid #2a2f3e;margin-top:18px;padding-top:10px;font-size:13px;font-weight:700;color:#d1d5db;">🛍️ Shopee <span style="font-weight:400;color:#6b7280;font-size:11px;">'+(r.shopee_leitura?'— '+r.shopee_anuncios+' anúncios acompanhados · última cópia '+fq(r.shopee_leitura):'')+'</span></div>';
+    var agoraMs=Date.now();
+    if(!r.shopee_leitura){h+='<div style="font-size:12px;color:#f59e0b;padding:6px 0;">⚠️ O histórico da Shopee ainda não começou.</div>';}
+    else{
+      var parada=(agoraMs-new Date(r.shopee_leitura).getTime())>8*3600*1000;
+      var fonteVelha=r.shopee_fonte_lida_em&&(agoraMs-new Date(r.shopee_fonte_lida_em).getTime())>24*3600*1000;
+      if(parada) h+='<div style="font-size:12px;color:#ef4444;background:#1f0b0b;border:1px solid #7f1d1d;border-radius:7px;padding:8px;margin:6px 0;">⛔ Shopee parada: a última cópia foi em '+fq(r.shopee_leitura)+'. O PIN do Turbo mudou? Atualize o segredo TURBO_PIN no Supabase.</div>';
+      else if(fonteVelha) h+='<div style="font-size:12px;color:#f59e0b;background:#1f180b;border:1px solid #78350f;border-radius:7px;padding:8px;margin:6px 0;">⚠️ O Turbo não atualiza a Shopee desde '+fq(r.shopee_fonte_lida_em)+'. Os preços podem estar desatualizados.</div>';
+    }
+    var sm=r.shopee_mudancas||[];
+    h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:8px 0 4px;">Mudanças registradas ('+sm.length+')</div>';
+    if(!sm.length){h+='<div style="font-size:12px;color:#6b7280;padding:4px 0;">Nenhuma mudança registrada ainda neste período.</div>';}
+    else{
+      var rotS={preco:'Preço',preco_original:'Preço "de"',promocao:'Promoção',status:'Status',novo_anuncio:'Anúncio novo'};
+      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:left;"><th style="padding:4px;">Anúncio</th><th style="padding:4px;">O que mudou</th></tr>';
+      sm.forEach(function(x){
+        var moeda=(x.campo==='preco'||x.campo==='preco_original'||x.campo==='novo_anuncio');
+        var f=function(v){if(v===''||v===null||v===undefined)return '—';return moeda&&!isNaN(Number(v))?fmt(Number(v)):limparTxt(v);};
+        h+='<tr style="border-top:1px solid #2a2f3e;vertical-align:top;"><td style="padding:6px 4px;max-width:240px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku||'sem SKU')+' · '+limparTxt(x.loja)+' · '+fq(x.quando)+'</div></td>'
+          +'<td style="padding:6px 4px;"><strong style="color:#f59e0b;">'+(rotS[x.campo]||limparTxt(x.campo))+'</strong><div style="font-size:11px;color:#d1d5db;">'+f(x.antes)+' → '+f(x.depois)+'</div></td></tr>';
+      });
+      h+='</table></div>';
+    }
+    var sp=r.shopee_em_promocao||[];
+    h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:12px 0 4px;">Em promoção agora ('+sp.length+')</div>';
+    if(!sp.length){h+='<div style="font-size:12px;color:#6b7280;">Nenhum anúncio com promoção neste momento.</div>';}
+    else{
+      h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Anúncio</th><th style="padding:4px;">Preço "de"</th><th style="padding:4px;">Preço agora</th><th style="padding:4px;">Desconto</th><th style="padding:4px;"></th></tr>';
+      sp.forEach(function(x){
+        var de=Number(x.preco_original)||0, pa=Number(x.preco)||0, dsc=de>0?(1-pa/de)*100:0;
+        h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:240px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku||'sem SKU')+' · '+limparTxt(x.loja)+'</div></td><td style="padding:6px 4px;color:#6b7280;text-decoration:line-through;">'+fmt(de)+'</td><td style="padding:6px 4px;font-weight:700;">'+fmt(pa)+'</td><td style="padding:6px 4px;color:#f59e0b;">'+dsc.toFixed(0)+'%</td>'
           +'<td style="padding:6px 4px;">'+(x.sku?'<button onclick="usarProdutoVendido(\''+limparTxt(x.sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>':'')+'</td></tr>';
       });
       h+='</table></div>';
