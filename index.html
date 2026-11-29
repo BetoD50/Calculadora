@@ -208,7 +208,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 </div>
 <div id="mud-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
 <div id="mud-corpo" style="margin-top:8px;"></div>
-<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 3 em 3 horas e anota toda mudança de preço, promoção, status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). A Shopee é copiada do Turbo Marketplace (só preço e promoção, sem vendas por mudança). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
+<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 4 em 4 horas e anota toda mudança de preço, promoção (entrar, sair ou mudar de valor), status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). A Shopee é copiada do Turbo Marketplace (só preço e promoção, sem vendas por mudança). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
 </div>
 
 <div class="card">
@@ -647,7 +647,7 @@ async function carregarMudancas(){
     h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:4px 0;">Mudanças registradas ('+mud.length+')</div>';
     if(!mud.length){h+='<div style="font-size:12px;color:#6b7280;padding:6px 0;">Nenhuma mudança registrada ainda neste período. O banco começou a acompanhar hoje; cada alteração a partir da próxima leitura aparece aqui.</div>';}
     else{
-      var rot={preco:'Preço',preco_original:'Preço "de" (promoção)',status:'Status',estoque:'Estoque',titulo:'Título',logistica:'Envio',tipo_anuncio:'Tipo de anúncio',sku:'SKU',novo_anuncio:'Anúncio novo'};
+      var rot={preco:'Preço',preco_original:'Preço "de" (promoção)',status:'Status',estoque:'Estoque',titulo:'Título',logistica:'Envio',tipo_anuncio:'Tipo de anúncio',sku:'SKU',novo_anuncio:'Anúncio novo',promocao_entrou:'Entrou em promoção',promocao_saiu:'Saiu de promoção',promocao_preco:'Preço da promoção mudou'};
       h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:left;"><th style="padding:4px;">Anúncio</th><th style="padding:4px;">O que mudou</th><th style="padding:4px;text-align:right;">Vendas/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th><th style="padding:4px;text-align:right;">Ads/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th></tr>';
       mud.forEach(function(x){
         var dt=new Date(x.quando);
