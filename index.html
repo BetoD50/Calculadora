@@ -775,6 +775,28 @@ function renderAds(r){
     });
     h+='</table></div>';
   } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum produto no SGI.</div>';
+  // todos os anúncios da campanha escolhida (inclui os que ainda estão maturando ou sem gasto)
+  if(adsCamp!=='todas'){
+    var tc=lista.map(function(x){
+      var g=Number(x.gasto)||0,un=Number(x.un)||0,est=Number(x.estoque)||0,mg=(x.mg===null||x.mg===undefined)?null:Number(x.mg),vads=Number(x.vendas_ads)||0;
+      var ac=emAds.concat(sgi).filter(function(o){return o.x===x;})[0];
+      var sit,cor='#9ca3af';
+      if(ac&&ac.v){sit=ac.t;cor=cs[ac.v];}
+      else if(/^(sgi|sugador)/i.test(x.campanha||'')){sit='No SGI (veja a lista acima)';cor='#a78bfa';}
+      else if(g===0){sit=un>0?'Sem gasto em ads':'Sem gasto e sem venda';}
+      else if(g<30){sit='Maturando (menos de R$ 30 gastos)';cor='#60a5fa';}
+      else if(x.sem_custo){sit='Sem custo cadastrado';cor='#f59e0b';}
+      else sit='—';
+      return {x:x,g:g,un:un,est:est,mg:mg,vads:vads,sit:sit,cor:cor};
+    }).sort(function(a,b){return b.g-a.g||b.un-a.un;});
+    h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#e5e7eb;">📋 Todos os anúncios de '+limparTxt(adsCamp)+' ('+tc.length+')</div><div style="font-size:11px;color:#6b7280;">Lista completa da campanha, quem gastou mais primeiro. Aqui entram também os que ainda estão maturando ou não gastaram.</div>';
+    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Gasto 30d</th><th style="'+th+'">Vendas pelo ads</th><th style="'+th+'">ACOS</th><th style="'+th+'">Un 30d</th><th style="'+th+'">Estoque</th><th style="'+th+'">Margem</th><th style="text-align:left;'+th+'">Situação</th><th style="'+th+'"></th></tr>';
+    tc.forEach(function(t){
+      var ac2=t.vads>0?(t.g/t.vads*100):null;
+      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(t.x)+'<td style="padding:6px 4px;">'+fmt(t.g)+'</td><td style="padding:6px 4px;">'+fmt(t.vads)+'</td><td style="padding:6px 4px;">'+(ac2===null?'—':ac2.toFixed(1)+'%')+'</td><td style="padding:6px 4px;">'+t.un+'</td><td style="padding:6px 4px;">'+t.est+'</td><td style="padding:6px 4px;">'+(t.mg===null?'—':(t.mg*100).toFixed(1)+'%')+'</td><td style="padding:6px 4px;text-align:left;font-size:11px;color:'+t.cor+';">'+t.sit+'</td><td style="padding:6px 4px;">'+btn(t.x.sku)+'</td></tr>';
+    });
+    h+='</table></div>';
+  }
   var nota=[];
   if(maturando) nota.push(maturando+' com menos de R$ 30 gastos (ainda maturando)');
   if(semCusto) nota.push(semCusto+' sem custo cadastrado (cadastre o custo para ver o veredito)');
