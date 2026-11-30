@@ -616,7 +616,7 @@ function renderVendidos(){
   var esconder=document.getElementById('vend-poucos').checked;
   var itens=vendDados.map(function(x){
     var rec=Number(x.receita)||0, tar=Number(x.tarifa)||0, un=Number(x.unidades)||0, cm=Number(x.margem_contrib)||0, ads=Number(x.ads)||0;
-    return{listing:x.listing_id,sku:x.sku,titulo:x.titulo,conta:x.conta,rec:rec,tar:rec>0?tar/rec*100:0,un:un,cm:cm,ads:ads,
+    return{listing:x.listing_id,campanha:x.campanha,campst:x.campanha_status,sku:x.sku,titulo:x.titulo,conta:x.conta,rec:rec,tar:rec>0?tar/rec*100:0,un:un,cm:cm,ads:ads,
       mg:rec>0?cm/rec*100:0,apos:rec>0?(cm-ads)/rec*100:0,pm:un>0?rec/un:0};
   });
   var tRec=0,tCm=0,tAds=0,abaixo=0,abaixoRec=0;
@@ -632,7 +632,7 @@ function renderVendidos(){
   var h='<tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Produto</th><th style="padding:4px;">Un</th><th style="padding:4px;">Preço médio<div style="font-size:9px;font-weight:400;">tarifa ML real</div></th><th style="padding:4px;">Margem</th><th style="padding:4px;">Após ads</th><th style="padding:4px;"></th></tr>';
   itens.forEach(function(x){
     var cor=x.apos<0?'#ef4444':(x.apos<MARGEM_MIN?'#fb923c':(x.apos<MARGEM_BOA?'#f59e0b':'#22c55e'));
-    h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+' · <span title="toque para copiar" onclick="copiarMlb(this)" style="cursor:pointer;color:#9ca3af;">'+limparTxt(x.listing)+'</span></div></td>'
+    h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+' · <span title="toque para copiar" onclick="copiarMlb(this)" style="cursor:pointer;color:#9ca3af;">'+limparTxt(x.listing)+'</span></div>'+(x.campanha?'<div style="font-size:10px;color:#a78bfa;">📣 '+limparTxt(x.campanha)+(x.campst==='paused'?' <span style="color:#f59e0b;">(pausada)</span>':'')+'</div>':'<div style="font-size:10px;color:#4b5563;">sem campanha</div>')+'</td>'
       +'<td style="padding:6px 4px;">'+x.un+'</td><td style="padding:6px 4px;">'+fmt(x.pm)+'</td>'
       +'<td style="padding:6px 4px;">'+x.mg.toFixed(1)+'%</td>'
       +'<td style="padding:6px 4px;color:'+cor+';font-weight:700;">'+x.apos.toFixed(1)+'%<div style="font-size:10px;font-weight:400;">'+fmt(x.cm-x.ads)+'</div></td>'
@@ -685,7 +685,7 @@ function renderAds(r){
     if(!k&&(o.novo||x.voltou)){k=achaCamp(x.user_id,/^lan[cç]amento/i);}
     return k?{nome:k.nome,roas:k.roas_alvo}:{nome:nome+' (crie na conta '+limparTxt(x.conta)+')',roas:null};
   };
-  var entrar=[],novos=[],emAds=[],apertado=0,semCusto=0,maturando=0,gastoRuim=0;
+  var sgi=[],entrar=[],novos=[],emAds=[],apertado=0,semCusto=0,maturando=0,gastoRuim=0;
   var nuncaCamp=function(x){return !x.campanha;};
   var agora=Date.now();
   lista.forEach(function(x){
@@ -694,6 +694,7 @@ function renderAds(r){
     var be=mg>0?1/mg:null, r10=mg>0.10?1/(mg-0.10):null, r15=mg>0.15?1/(mg-0.15):null;
     var novo=x.criado_em&&(agora-new Date(x.criado_em).getTime())<=45*86400000;
     var o={x:x,g:g,un:un,est:est,mg:mg,vads:vads,roas:roas,be:be,r10:r10,r15:r15,rec:Number(x.rec)||0,novo:novo,cl:cl};
+    if(/^(sgi|sugador)/i.test(x.campanha||'')){sgi.push(o);return;}
     if(g===0){
       if(un===0){ if(novo&&nuncaCamp(x)&&est>=5) novos.push(o); return; }
       if(un>=5&&est>=10){ if(x.sem_custo){semCusto++;} else if(mg!==null&&mg>=0.25){entrar.push(o);} else apertado++; }
@@ -715,7 +716,7 @@ function renderAds(r){
   var ordem={cortar:0,ajustar:1,repor:2,subir:3,manter:4};
   var nCortar=emAds.filter(function(o){return o.v==='cortar';}).length, nSubir=emAds.filter(function(o){return o.v==='subir'||o.v==='repor';}).length;
   var box=function(n,rot,col){return '<div style="flex:1;min-width:110px;background:#0b0e14;border:1px solid #1a1f2e;border-radius:8px;padding:9px;text-align:center;"><div style="font-size:19px;font-weight:800;color:'+col+';">'+n+'</div><div style="font-size:10px;color:#6b7280;">'+rot+'</div></div>';};
-  var h=filtro+filtroCamp+'<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+'</div>';
+  var h=filtro+filtroCamp+'<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+box(sgi.length,'no SGI (sugador)','#a78bfa')+'</div>';
   var th='padding:4px;font-size:10px;color:#9ca3af;';
   var btn=function(sku){return '<button onclick="usarProdutoVendido(\''+limparTxt(sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>';};
   var nome=function(x){return '<td style="text-align:left;padding:6px 4px;max-width:230px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+' · <span title="toque para copiar" onclick="copiarMlb(this)" style="cursor:pointer;color:#9ca3af;">'+limparTxt(x.listing_id)+'</span></div></td>';};
@@ -752,6 +753,28 @@ function renderAds(r){
     });
     h+='</table></div>';
   } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum com R$ 30 ou mais de gasto.</div>';
+  // SGI (sugador): produtos que ele coloca lá para parar de gastar sem vender
+  h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#a78bfa;">🧲 No SGI — sugador ('+sgi.length+')</div>';
+  var sgiPausada=sgi.length&&sgi[0].x.campanha_status==='paused';
+  h+='<div style="font-size:11px;color:#6b7280;">Produtos que gastavam sem vender e foram para o SGI. Regra: ficar de 7 a 10 dias e conferir se o ACOS caiu para 10% ou menos.'+(sgiPausada?' <span style="color:#f59e0b;">A campanha SGI está pausada no Mercado Livre: nada aqui está gastando agora.</span>':'')+'</div>';
+  if(sgi.length){
+    var diasDesde=function(x){return x.campanha_desde?Math.floor((agora-new Date(x.campanha_desde).getTime())/86400000):null;};
+    sgi.sort(function(a,b){var da=diasDesde(a.x),db=diasDesde(b.x);return (db===null?-1:db)-(da===null?-1:da)||b.g-a.g;});
+    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">No SGI desde</th><th style="'+th+'">Gasto<div style="font-weight:400;">no SGI</div></th><th style="'+th+'">Vendas<div style="font-weight:400;">pelo ads</div></th><th style="'+th+'">ACOS</th><th style="'+th+'">Un 30d</th><th style="'+th+'">Estoque</th><th style="'+th+'">Veredito</th><th style="'+th+'"></th></tr>';
+    sgi.forEach(function(o){
+      var x=o.x, d=diasDesde(x), conhecida=x.campanha_desde!==null&&x.campanha_desde!==undefined;
+      var gs=conhecida?(Number(x.gasto_desde)||0):o.g, vs=conhecida?(Number(x.vendas_desde)||0):o.vads;
+      var acos=vs>0?gs/vs*100:null, v,c;
+      if(conhecida&&d<7){v='Observando: dia '+(d+1)+' (de 7 a 10)';c='#60a5fa';}
+      else if(gs===0){v=sgiPausada?'Sem gasto (campanha pausada)':'Sem gasto';c='#9ca3af';}
+      else if(vs===0){v='Gastou e não vendeu';c='#ef4444';}
+      else if(acos<=10){v='ACOS ok: pode sair do SGI';c='#22c55e';}
+      else {v='ACOS acima de 10%: segue no SGI';c='#fb923c';}
+      var dt=conhecida?new Date(x.campanha_desde).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+'<div style="font-size:9px;color:#6b7280;">'+d+' dia'+(d===1?'':'s')+'</div>':'<span style="color:#9ca3af;">antes de 30/11</span><div style="font-size:9px;color:#6b7280;">números dos últimos 30 dias</div>';
+      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(x)+'<td style="padding:6px 4px;">'+dt+'</td><td style="padding:6px 4px;">'+fmt(gs)+'</td><td style="padding:6px 4px;">'+fmt(vs)+'</td><td style="padding:6px 4px;color:'+c+';font-weight:700;">'+(acos===null?'—':acos.toFixed(1)+'%')+'</td><td style="padding:6px 4px;">'+o.un+'</td><td style="padding:6px 4px;'+(o.est<10?'color:#f59e0b;font-weight:700;':'')+'">'+o.est+'</td><td style="padding:6px 4px;"><span style="border:1px solid '+c+';color:'+c+';border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;display:inline-block;min-width:84px;text-align:center;">'+v+'</span></td><td style="padding:6px 4px;">'+btn(x.sku)+'</td></tr>';
+    });
+    h+='</table></div>';
+  } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum produto no SGI.</div>';
   var nota=[];
   if(maturando) nota.push(maturando+' com menos de R$ 30 gastos (ainda maturando)');
   if(semCusto) nota.push(semCusto+' sem custo cadastrado (cadastre o custo para ver o veredito)');
@@ -808,7 +831,7 @@ async function carregarMudancas(){
     h+='<div style="font-size:12px;font-weight:700;color:#d1d5db;margin:4px 0;">Mudanças registradas ('+mud.length+')</div>';
     if(!mud.length){h+='<div style="font-size:12px;color:#6b7280;padding:6px 0;">Nenhuma mudança registrada ainda neste período. O banco começou a acompanhar hoje; cada alteração a partir da próxima leitura aparece aqui.</div>';}
     else{
-      var rot={preco:'Preço',preco_original:'Preço "de" (promoção)',status:'Status',estoque:'Estoque',titulo:'Título',logistica:'Envio',tipo_anuncio:'Tipo de anúncio',sku:'SKU',novo_anuncio:'Anúncio novo',promocao_entrou:'Entrou em promoção',promocao_saiu:'Saiu de promoção',promocao_preco:'Preço da promoção mudou'};
+      var rot={campanha:'Campanha',preco:'Preço',preco_original:'Preço "de" (promoção)',status:'Status',estoque:'Estoque',titulo:'Título',logistica:'Envio',tipo_anuncio:'Tipo de anúncio',sku:'SKU',novo_anuncio:'Anúncio novo',promocao_entrou:'Entrou em promoção',promocao_saiu:'Saiu de promoção',promocao_preco:'Preço da promoção mudou'};
       h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="color:#9ca3af;text-align:left;"><th style="padding:4px;">Anúncio</th><th style="padding:4px;">O que mudou</th><th style="padding:4px;text-align:right;">Vendas/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th><th style="padding:4px;text-align:right;">Ads/dia<div style="font-size:9px;font-weight:400;">antes → depois</div></th></tr>';
       agruparMud(mud).forEach(function(g){
         var x=g.base, dt=new Date(x.quando);
