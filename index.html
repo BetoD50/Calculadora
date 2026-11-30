@@ -632,7 +632,7 @@ function renderVendidos(){
   var h='<tr style="color:#9ca3af;text-align:right;"><th style="text-align:left;padding:4px;">Produto</th><th style="padding:4px;">Un</th><th style="padding:4px;">Preço médio<div style="font-size:9px;font-weight:400;">tarifa ML real</div></th><th style="padding:4px;">Margem</th><th style="padding:4px;">Após ads</th><th style="padding:4px;"></th></tr>';
   itens.forEach(function(x){
     var cor=x.apos<0?'#ef4444':(x.apos<MARGEM_MIN?'#fb923c':(x.apos<MARGEM_BOA?'#f59e0b':'#22c55e'));
-    h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+'</div></td>'
+    h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 4px;max-width:220px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+' · <span title="toque para copiar" onclick="copiarMlb(this)" style="cursor:pointer;color:#9ca3af;">'+limparTxt(x.listing)+'</span></div></td>'
       +'<td style="padding:6px 4px;">'+x.un+'</td><td style="padding:6px 4px;">'+fmt(x.pm)+'</td>'
       +'<td style="padding:6px 4px;">'+x.mg.toFixed(1)+'%</td>'
       +'<td style="padding:6px 4px;color:'+cor+';font-weight:700;">'+x.apos.toFixed(1)+'%<div style="font-size:10px;font-weight:400;">'+fmt(x.cm-x.ads)+'</div></td>'
@@ -653,6 +653,7 @@ async function carregarAds(){
   }catch(e){st.style.color='#ef4444';st.textContent='⚠️ Não consegui carregar. Tente de novo.';}
   btn.disabled=false;
 }
+function copiarMlb(el){var t=el.textContent;try{navigator.clipboard.writeText(t);var o=el.textContent;el.textContent='copiado ✓';setTimeout(function(){el.textContent=o;},900);}catch(e){}}
 var adsDados=null, adsConta='todas', adsCamp='todas';
 function adsFiltrar(c){adsConta=c;adsCamp='todas';if(adsDados)renderAds(adsDados);}
 function adsFiltrarCamp(i){var n=(window.adsCampLista||[])[i];adsCamp=(n===undefined?'todas':n);if(adsDados)renderAds(adsDados);}
@@ -717,7 +718,7 @@ function renderAds(r){
   var h=filtro+filtroCamp+'<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+'</div>';
   var th='padding:4px;font-size:10px;color:#9ca3af;';
   var btn=function(sku){return '<button onclick="usarProdutoVendido(\''+limparTxt(sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>';};
-  var nome=function(x){return '<td style="text-align:left;padding:6px 4px;max-width:230px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+'</div></td>';};
+  var nome=function(x){return '<td style="text-align:left;padding:6px 4px;max-width:230px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+' · <span title="toque para copiar" onclick="copiarMlb(this)" style="cursor:pointer;color:#9ca3af;">'+limparTxt(x.listing_id)+'</span></div></td>';};
   var sug=function(o){var s=sugestao(o);return '<td style="padding:6px 4px;text-align:left;font-size:11px;"><div style="color:#9ca3af;font-size:9px;">entrar em</div><div style="color:#60a5fa;font-weight:700;">'+limparTxt(s.nome)+'</div>'+(s.roas?'<div style="font-size:9px;color:#6b7280;">meta ROAS '+s.roas+'</div>':'')+'</td>';};
   // novos
   h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#60a5fa;">🚀 Produtos novos sem campanha ('+novos.length+')</div><div style="font-size:11px;color:#6b7280;">Criados nos últimos 45 dias e ainda fora de qualquer campanha. Sugestão: Lançamento.</div>';
