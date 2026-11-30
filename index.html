@@ -218,7 +218,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 </div>
 <div id="ads-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
 <div id="ads-corpo" style="margin-top:8px;"></div>
-<p class="fonte-nota" style="margin-top:8px;">Cada produto é medido pela própria margem (custo da sua tabela, imposto 8%, tarifa e frete reais). "ROAS de equilíbrio" é quanto o anúncio precisa vender para cada R$ 1 gasto só para não perder dinheiro; "ROAS p/ 15%" é para sobrar 15% depois do ads. "Entrar em ads": vende 5 ou mais por mês, estoque de 10 ou mais e margem de 25% ou mais antes do ads. Anúncio com menos de R$ 30 gastos em 30 dias ainda está maturando e não entra na lista. Estimativa, não garantia: ads também muda com época, preço e concorrência.</p>
+<p class="fonte-nota" style="margin-top:8px;">A campanha de cada anúncio vem do Mercado Livre (lida de 4 em 4 horas). A sugestão segue a sua regra: produto novo vai para Lançamento, produto que voltou ao estoque para Relançamento, os demais para Curva A, B ou C pelo faturamento da conta; quem gasta sem vender vai para Ajuste (20 ou mais cliques) ou SGI. É sugestão: o Mercado Livre não permite trocar campanha por aqui. Cada produto é medido pela própria margem (custo da sua tabela, imposto 8%, tarifa e frete reais). "ROAS de equilíbrio" é quanto o anúncio precisa vender para cada R$ 1 gasto só para não perder dinheiro; "ROAS p/ 15%" é para sobrar 15% depois do ads. "Entrar em ads": vende 5 ou mais por mês, estoque de 10 ou mais e margem de 25% ou mais antes do ads. Anúncio com menos de R$ 30 gastos em 30 dias ainda está maturando e não entra na lista. Estimativa, não garantia: ads também muda com época, preço e concorrência.</p>
 </div>
 
 <div class="card">
@@ -649,59 +649,90 @@ async function carregarAds(){
     if(r&&r.erro){st.style.color='#ef4444';st.textContent=r.erro==='bloqueado'?'🔒 Muitas tentativas de PIN. Aguarde 10 minutos.':'🔒 Precisa do PIN.';btn.disabled=false;return;}
     var f=function(d){var p=String(d).split('-');return p[2]+'/'+p[1];};
     if(r&&r.periodo_de) document.getElementById('ads-quando').textContent='— de '+f(r.periodo_de)+' a '+f(r.periodo_ate)+', Mercado Livre';
-    st.textContent=''; renderAds(r.itens||[]);
+    st.textContent=''; renderAds(r);
   }catch(e){st.style.color='#ef4444';st.textContent='⚠️ Não consegui carregar. Tente de novo.';}
   btn.disabled=false;
 }
-function renderAds(lista){
-  var entrar=[],emAds=[],apertado=0,semCusto=0,maturando=0,manter=0,gastoRuim=0;
+function renderAds(r){
+  var lista=r.itens||[], camps=r.campanhas||[];
+  var achaCamp=function(uid,re){for(var i=0;i<camps.length;i++){if(camps[i].user_id===uid&&re.test(camps[i].nome||''))return camps[i];}return null;};
+  // curva ABC por conta (faturamento dos últimos 30 dias)
+  var abc={}, porConta={};
+  lista.forEach(function(x){if((Number(x.rec)||0)>0){(porConta[x.user_id]=porConta[x.user_id]||[]).push(x);}});
+  Object.keys(porConta).forEach(function(u){var l=porConta[u].slice().sort(function(a,b){return b.rec-a.rec;}),tot=0,ac=0;l.forEach(function(x){tot+=Number(x.rec);});l.forEach(function(x){ac+=Number(x.rec);abc[x.listing_id]=(ac-Number(x.rec))/tot<0.8?'A':((ac-Number(x.rec))/tot<0.95?'B':'C');});});
+  var sugestao=function(o){
+    var x=o.x, nome=null, re=null;
+    if(o.novo) {re=/^lan[cç]amento/i;nome='Lançamento';}
+    else if(x.voltou){re=/rela?n[cç]amento/i;nome='Relançamento';}
+    else {var cv=abc[x.listing_id]||'C'; re=new RegExp('curva '+cv,'i'); nome='Curva '+cv;}
+    var k=achaCamp(x.user_id,re);
+    if(!k&&(o.novo||x.voltou)){k=achaCamp(x.user_id,/^lan[cç]amento/i);}
+    return k?{nome:k.nome,roas:k.roas_alvo}:{nome:nome+' (crie na conta '+limparTxt(x.conta)+')',roas:null};
+  };
+  var entrar=[],novos=[],emAds=[],apertado=0,semCusto=0,maturando=0,gastoRuim=0;
+  var nuncaCamp=function(x){return !x.campanha;};
+  var agora=Date.now();
   lista.forEach(function(x){
     var g=Number(x.gasto)||0,un=Number(x.un)||0,est=Number(x.estoque)||0,mg=(x.mg===null||x.mg===undefined)?null:Number(x.mg);
-    var vads=Number(x.vendas_ads)||0,roas=g>0?vads/g:null;
+    var vads=Number(x.vendas_ads)||0,roas=g>0?vads/g:null,cl=Number(x.cliques)||0;
     var be=mg>0?1/mg:null, r10=mg>0.10?1/(mg-0.10):null, r15=mg>0.15?1/(mg-0.15):null;
-    var o={x:x,g:g,un:un,est:est,mg:mg,vads:vads,roas:roas,be:be,r10:r10,r15:r15,rec:Number(x.rec)||0};
+    var novo=x.criado_em&&(agora-new Date(x.criado_em).getTime())<=45*86400000;
+    var o={x:x,g:g,un:un,est:est,mg:mg,vads:vads,roas:roas,be:be,r10:r10,r15:r15,rec:Number(x.rec)||0,novo:novo,cl:cl};
     if(g===0){
+      if(un===0){ if(novo&&nuncaCamp(x)&&est>=5) novos.push(o); return; }
       if(un>=5&&est>=10){ if(x.sem_custo){semCusto++;} else if(mg!==null&&mg>=0.25){entrar.push(o);} else apertado++; }
       return;
     }
     if(g<30){maturando++;return;}
     if(x.sem_custo){semCusto++;return;}
-    var v,c,t;
-    if(un===0||mg===null){v='cortar';t='Gastou e não vendeu';}
-    else if(mg<=0){v='cortar';t='Perde mesmo sem ads: ajuste o preço';}
-    else if(roas<be){v='cortar';t='Cada venda dá prejuízo';}
+    var v,t,mover=null;
+    if(un===0||mg===null){v='cortar';t='Gastou e não vendeu';mover=cl>=20?'Ajuste':'SGI';}
+    else if(mg<=0){v='cortar';t='Perde mesmo sem ads: ajuste o preço';mover='SGI';}
+    else if(roas<be){v='cortar';t='Cada venda dá prejuízo';mover='SGI';}
     else if(r15&&roas>=r15){ if(est<10){v='repor';t='Ads bom, mas repor estoque';} else {v='subir';t='Aumentar orçamento';} }
     else if(r10===null||roas<r10){v='ajustar';t='Lucra pouco depois do ads';}
     else {v='manter';t='Manter';}
     if(v==='cortar') gastoRuim+=g;
-    if(v==='manter'){manter++;}
-    o.v=v;o.t=t; emAds.push(o);
+    o.v=v;o.t=t;o.mover=mover; emAds.push(o);
   });
   var cs={cortar:'#ef4444',ajustar:'#fb923c',subir:'#22c55e',repor:'#f59e0b',manter:'#9ca3af'};
   var ordem={cortar:0,ajustar:1,repor:2,subir:3,manter:4};
   var nCortar=emAds.filter(function(o){return o.v==='cortar';}).length, nSubir=emAds.filter(function(o){return o.v==='subir'||o.v==='repor';}).length;
   var box=function(n,rot,col){return '<div style="flex:1;min-width:110px;background:#0b0e14;border:1px solid #1a1f2e;border-radius:8px;padding:9px;text-align:center;"><div style="font-size:19px;font-weight:800;color:'+col+';">'+n+'</div><div style="font-size:10px;color:#6b7280;">'+rot+'</div></div>';};
-  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+box(emAds.length-nCortar-nSubir,'ajustar ou manter','#f59e0b')+'</div>';
+  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+'</div>';
   var th='padding:4px;font-size:10px;color:#9ca3af;';
   var btn=function(sku){return '<button onclick="usarProdutoVendido(\''+limparTxt(sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>';};
   var nome=function(x){return '<td style="text-align:left;padding:6px 4px;max-width:230px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+'</div></td>';};
+  var sug=function(o){var s=sugestao(o);return '<td style="padding:6px 4px;text-align:left;font-size:11px;"><div style="color:#9ca3af;font-size:9px;">entrar em</div><div style="color:#60a5fa;font-weight:700;">'+limparTxt(s.nome)+'</div>'+(s.roas?'<div style="font-size:9px;color:#6b7280;">meta ROAS '+s.roas+'</div>':'')+'</td>';};
+  // novos
+  h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#60a5fa;">🚀 Produtos novos sem campanha ('+novos.length+')</div><div style="font-size:11px;color:#6b7280;">Criados nos últimos 45 dias e ainda fora de qualquer campanha. Sugestão: Lançamento.</div>';
+  if(novos.length){
+    novos.sort(function(a,b){return b.est-a.est;});
+    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Preço</th><th style="'+th+'">Estoque</th><th style="text-align:left;'+th+'">Campanha</th><th style="'+th+'"></th></tr>';
+    novos.slice(0,40).forEach(function(o){h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(o.x)+'<td style="padding:6px 4px;">'+fmt(Number(o.x.preco)||0)+'</td><td style="padding:6px 4px;">'+o.est+'</td>'+sug(o)+'<td style="padding:6px 4px;">'+btn(o.x.sku)+'</td></tr>';});
+    h+='</table></div>'+(novos.length>40?'<div style="font-size:11px;color:#6b7280;margin-top:4px;">Mostrando 40 de '+novos.length+'.</div>':'');
+  } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum no momento.</div>';
+  // entrar
   h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#22c55e;">🟢 Entrar em ads ('+entrar.length+')</div><div style="font-size:11px;color:#6b7280;">Já vendem sozinhos, têm estoque e margem para pagar ads. Mais faturamento primeiro.</div>';
   if(entrar.length){
     entrar.sort(function(a,b){return b.rec-a.rec;});
-    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Un 30d</th><th style="'+th+'">Faturou</th><th style="'+th+'">Margem<div style="font-weight:400;">antes do ads</div></th><th style="'+th+'">Ads máx.<div style="font-weight:400;">p/ sobrar 15%</div></th><th style="'+th+'">Estoque</th><th style="'+th+'"></th></tr>';
+    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Un 30d</th><th style="'+th+'">Faturou</th><th style="'+th+'">Margem<div style="font-weight:400;">antes do ads</div></th><th style="'+th+'">Ads máx.<div style="font-weight:400;">p/ sobrar 15%</div></th><th style="text-align:left;'+th+'">Campanha</th><th style="'+th+'"></th></tr>';
     entrar.slice(0,30).forEach(function(o){
-      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(o.x)+'<td style="padding:6px 4px;">'+o.un+'</td><td style="padding:6px 4px;">'+fmt(o.rec)+'</td><td style="padding:6px 4px;">'+(o.mg*100).toFixed(1)+'%</td><td style="padding:6px 4px;color:#22c55e;font-weight:700;">'+((o.mg-0.15)*100).toFixed(1)+'% das vendas</td><td style="padding:6px 4px;">'+o.est+'</td><td style="padding:6px 4px;">'+btn(o.x.sku)+'</td></tr>';
+      var atual=o.x.campanha?'<td style="padding:6px 4px;text-align:left;font-size:11px;"><div style="color:#9ca3af;font-size:9px;">já está em</div><div style="color:#e5e7eb;">'+limparTxt(o.x.campanha)+'</div><div style="font-size:9px;color:#f59e0b;">mas não gastou nada</div></td>':sug(o);
+      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(o.x)+'<td style="padding:6px 4px;">'+o.un+'</td><td style="padding:6px 4px;">'+fmt(o.rec)+'</td><td style="padding:6px 4px;">'+(o.mg*100).toFixed(1)+'%</td><td style="padding:6px 4px;color:#22c55e;font-weight:700;">'+((o.mg-0.15)*100).toFixed(1)+'% das vendas</td>'+atual+'<td style="padding:6px 4px;">'+btn(o.x.sku)+'</td></tr>';
     });
     h+='</table></div>';
   } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum no momento.</div>';
   if(apertado) h+='<div style="font-size:11px;color:#9ca3af;margin-top:6px;">+ '+apertado+' vendem bem sem ads, mas a margem é menor que 25%: ads não compensa. Melhore o preço ou o custo primeiro.</div>';
+  // em ads
   h+='<div style="margin-top:14px;font-size:12px;font-weight:700;color:#60a5fa;">📣 Quem já está em ads ('+emAds.length+')</div><div style="font-size:11px;color:#6b7280;">Medido pelo ROAS de cada produto contra a própria margem. Pior primeiro.</div>';
   if(emAds.length){
     emAds.sort(function(a,b){return ordem[a.v]-ordem[b.v]||b.g-a.g;});
-    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Gasto</th><th style="'+th+'">Vendas pelo ads</th><th style="'+th+'">ROAS<div style="font-weight:400;">real</div></th><th style="'+th+'">Equilíbrio<div style="font-weight:400;">p/ 15%</div></th><th style="'+th+'">Estoque</th><th style="'+th+'">O que fazer</th><th style="'+th+'"></th></tr>';
+    h+='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Gasto</th><th style="'+th+'">Vendas pelo ads</th><th style="'+th+'">ROAS<div style="font-weight:400;">real</div></th><th style="'+th+'">Equilíbrio<div style="font-weight:400;">p/ 15%</div></th><th style="'+th+'">Estoque</th><th style="text-align:left;'+th+'">Campanha</th><th style="'+th+'">O que fazer</th><th style="'+th+'"></th></tr>';
     emAds.forEach(function(o){
-      var c=cs[o.v];
-      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(o.x)+'<td style="padding:6px 4px;">'+fmt(o.g)+'</td><td style="padding:6px 4px;">'+fmt(o.vads)+'</td><td style="padding:6px 4px;color:'+c+';font-weight:700;">'+(o.roas===null?'—':o.roas.toFixed(1))+'</td><td style="padding:6px 4px;">'+(o.be?o.be.toFixed(1):'—')+' / '+(o.r15?o.r15.toFixed(1):'—')+'</td><td style="padding:6px 4px;'+(o.est<10?'color:#f59e0b;font-weight:700;':'')+'">'+o.est+'</td><td style="padding:6px 4px;"><span style="border:1px solid '+c+';color:'+c+';border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;display:inline-block;min-width:84px;text-align:center;">'+o.t+'</span></td><td style="padding:6px 4px;">'+btn(o.x.sku)+'</td></tr>';
+      var c=cs[o.v], x=o.x;
+      var camp='<td style="padding:6px 4px;text-align:left;font-size:11px;">'+(x.campanha?'<div style="color:#e5e7eb;">'+limparTxt(x.campanha)+'</div><div style="font-size:9px;color:#6b7280;">meta ROAS '+(x.campanha_roas||'—')+(x.campanha_status==='paused'?' · <span style="color:#f59e0b;">campanha pausada</span>':'')+'</div>'+((o.be&&x.campanha_roas&&Number(x.campanha_roas)<o.be)?'<div style="font-size:9px;color:#ef4444;">meta abaixo do equilíbrio ('+o.be.toFixed(1)+')</div>':''):'<div style="color:#6b7280;">—</div>')+'</td>';
+      h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;">'+nome(x)+'<td style="padding:6px 4px;">'+fmt(o.g)+'</td><td style="padding:6px 4px;">'+fmt(o.vads)+'</td><td style="padding:6px 4px;color:'+c+';font-weight:700;">'+(o.roas===null?'—':o.roas.toFixed(1))+'</td><td style="padding:6px 4px;">'+(o.be?o.be.toFixed(1):'—')+' / '+(o.r15?o.r15.toFixed(1):'—')+'</td><td style="padding:6px 4px;'+(o.est<10?'color:#f59e0b;font-weight:700;':'')+'">'+o.est+'</td>'+camp+'<td style="padding:6px 4px;"><span style="border:1px solid '+c+';color:'+c+';border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;display:inline-block;min-width:84px;text-align:center;">'+o.t+'</span>'+(o.mover&&!(x.campanha&&/^(sgi|sugador)/i.test(x.campanha))&&!(o.mover==='Ajuste'&&x.campanha&&/ajuste/i.test(x.campanha))?'<div style="font-size:9px;color:#fb923c;margin-top:2px;">mover p/ '+o.mover+'</div>':'')+'</td><td style="padding:6px 4px;">'+btn(x.sku)+'</td></tr>';
     });
     h+='</table></div>';
   } else h+='<div style="font-size:11px;color:#6b7280;margin-top:4px;">Nenhum com R$ 30 ou mais de gasto.</div>';
