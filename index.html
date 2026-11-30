@@ -649,12 +649,27 @@ async function carregarAds(){
     if(r&&r.erro){st.style.color='#ef4444';st.textContent=r.erro==='bloqueado'?'🔒 Muitas tentativas de PIN. Aguarde 10 minutos.':'🔒 Precisa do PIN.';btn.disabled=false;return;}
     var f=function(d){var p=String(d).split('-');return p[2]+'/'+p[1];};
     if(r&&r.periodo_de) document.getElementById('ads-quando').textContent='— de '+f(r.periodo_de)+' a '+f(r.periodo_ate)+', Mercado Livre';
-    st.textContent=''; renderAds(r);
+    st.textContent=''; adsDados=r; renderAds(r);
   }catch(e){st.style.color='#ef4444';st.textContent='⚠️ Não consegui carregar. Tente de novo.';}
   btn.disabled=false;
 }
+var adsDados=null, adsConta='todas', adsCamp='todas';
+function adsFiltrar(c){adsConta=c;adsCamp='todas';if(adsDados)renderAds(adsDados);}
+function adsFiltrarCamp(i){var n=(window.adsCampLista||[])[i];adsCamp=(n===undefined?'todas':n);if(adsDados)renderAds(adsDados);}
 function renderAds(r){
-  var lista=r.itens||[], camps=r.campanhas||[];
+  var todos=r.itens||[], camps=r.campanhas||[];
+  var contas=[];todos.forEach(function(x){if(x.conta&&contas.indexOf(x.conta)<0)contas.push(x.conta);});contas.sort();
+  if(adsConta!=='todas'&&contas.indexOf(adsConta)<0)adsConta='todas';
+  var lista=adsConta==='todas'?todos:todos.filter(function(x){return x.conta===adsConta;});
+  var filtro='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">'+['todas'].concat(contas).map(function(c){var on=c===adsConta;return '<button onclick="adsFiltrar(\''+limparTxt(c)+'\')" style="padding:6px 12px;border-radius:7px;border:1px solid '+(on?'#60a5fa':'#374151')+';background:transparent;color:'+(on?'#60a5fa':'#9ca3af')+';font-size:11px;font-weight:700;cursor:pointer;">'+(c==='todas'?'Todas as lojas':limparTxt(c))+'</button>';}).join('')+'</div>';
+  if(adsConta!=='todas')camps=camps.filter(function(k){return k.conta===adsConta;});
+  // filtro por campanha (depois do filtro de loja)
+  var contaCamp={};lista.forEach(function(x){var n=x.campanha||'Sem campanha';contaCamp[n]=(contaCamp[n]||0)+1;});
+  var nomesCamp=Object.keys(contaCamp).sort(function(a,b){if(a==='Sem campanha')return 1;if(b==='Sem campanha')return -1;return contaCamp[b]-contaCamp[a];});
+  if(adsCamp!=='todas'&&nomesCamp.indexOf(adsCamp)<0)adsCamp='todas';
+  window.adsCampLista=['todas'].concat(nomesCamp).map(function(n){return n==='todas'?undefined:n;});
+  var filtroCamp='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"><span style="font-size:10px;color:#6b7280;align-self:center;">Campanha:</span>'+['todas'].concat(nomesCamp).map(function(n,i){var on=n===adsCamp;return '<button onclick="adsFiltrarCamp('+i+')" style="padding:5px 10px;border-radius:7px;border:1px solid '+(on?'#60a5fa':'#374151')+';background:transparent;color:'+(on?'#60a5fa':'#9ca3af')+';font-size:11px;font-weight:700;cursor:pointer;">'+(n==='todas'?'Todas':limparTxt(n)+' ('+contaCamp[n]+')')+'</button>';}).join('')+'</div>';
+  if(adsCamp!=='todas')lista=lista.filter(function(x){return (x.campanha||'Sem campanha')===adsCamp;});
   var achaCamp=function(uid,re){for(var i=0;i<camps.length;i++){if(camps[i].user_id===uid&&re.test(camps[i].nome||''))return camps[i];}return null;};
   // curva ABC por conta (faturamento dos últimos 30 dias)
   var abc={}, porConta={};
@@ -699,7 +714,7 @@ function renderAds(r){
   var ordem={cortar:0,ajustar:1,repor:2,subir:3,manter:4};
   var nCortar=emAds.filter(function(o){return o.v==='cortar';}).length, nSubir=emAds.filter(function(o){return o.v==='subir'||o.v==='repor';}).length;
   var box=function(n,rot,col){return '<div style="flex:1;min-width:110px;background:#0b0e14;border:1px solid #1a1f2e;border-radius:8px;padding:9px;text-align:center;"><div style="font-size:19px;font-weight:800;color:'+col+';">'+n+'</div><div style="font-size:10px;color:#6b7280;">'+rot+'</div></div>';};
-  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+'</div>';
+  var h=filtro+filtroCamp+'<div style="display:flex;gap:8px;flex-wrap:wrap;">'+box(novos.length,'novos sem campanha (lançamento)','#60a5fa')+box(entrar.length,'vendem bem e estão sem ads','#22c55e')+box(nSubir,'ads bom: pode subir','#22c55e')+box(nCortar,'cortar ('+fmt(gastoRuim)+' gastos)','#ef4444')+'</div>';
   var th='padding:4px;font-size:10px;color:#9ca3af;';
   var btn=function(sku){return '<button onclick="usarProdutoVendido(\''+limparTxt(sku).replace(/'/g,'')+'\')" style="padding:5px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Calcular</button>';};
   var nome=function(x){return '<td style="text-align:left;padding:6px 4px;max-width:230px;"><div style="color:#e5e7eb;">'+limparTxt(x.titulo)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+' · '+limparTxt(x.conta)+'</div></td>';};
@@ -1515,11 +1530,11 @@ function calc(){
   const roiAgora=custoBase>0?(lucroAgora/custoBase)*100:0;
   const resPrecoEl=document.getElementById('res-preco');
   if(precoM>0){
-    // modo "preço → lucro": mostra quanto sobra no preço que a pessoa digitou
-    document.getElementById('res-label').textContent='📌 Resultado no preço de '+fmt(precoM)+' ('+nomePlat+')';
-    resPrecoEl.textContent=(lucroAgora>=0?'Lucro ':'Prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora);
-    resPrecoEl.style.color=lucroAgora<0?'#ef4444':(margAgora>=20?'':'#f59e0b');
-    document.getElementById('res-detalhe').innerHTML='Preço '+fmt(precoM)+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br>Para ter '+margDes+'% de margem, o preço seria <strong>'+fmt(precoSug)+'</strong>.';
+    // modo "preço → lucro": o destaque é sempre o preço para a margem desejada; embaixo, o resultado no preço digitado
+    document.getElementById('res-label').textContent='🎯 Preço para '+margDes+'% de margem ('+nomePlat+')';
+    resPrecoEl.textContent=fmt(precoSug);
+    resPrecoEl.style.color='';
+    document.getElementById('res-detalhe').innerHTML='<strong style="color:'+(lucroAgora<0?'#ef4444':(margAgora>=margDes?'#22c55e':'#f59e0b'))+';">No preço que está digitado ('+fmt(precoM)+'): '+(lucroAgora>=0?'lucro ':'prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora)+'</strong><br>Preço '+fmt(precoM)+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br><span style="color:#9ca3af;">As caixas e o veredito abaixo usam o preço digitado.</span> <button onclick="var e=document.getElementById(\'preco_venda\');e.value=\'\';calc();" style="margin-left:4px;padding:3px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Limpar preço digitado</button>';
   } else {
     document.getElementById('res-label').textContent='💡 Preço sugerido — margem de '+margDes+'% ('+nomePlat+')';
     resPrecoEl.textContent=fmt(precoSug);
@@ -1935,6 +1950,7 @@ async function buscarCustoTiny(){
   btn.disabled=true;btn.style.opacity='.6';
   try{
     var data=await supaRpc('produto_pin',{p_sku:sku});
+    if(!data.erro){var pvE=document.getElementById('preco_venda'); if(pvE&&pvE.value){pvE.value='';}}
     if(data.erro==='nao_encontrado'){
       status.style.color='#f59e0b';status.textContent='⚠️ SKU "'+sku+'" não está na lista de produtos. Digite o custo (e peso/medidas se tiver) e clique em "💾 Salvar no cadastro de produtos". Da próxima vez ele aparece sozinho.';
       document.getElementById('custo').focus();
@@ -2252,6 +2268,7 @@ function iniciarPersistencia(){
   renderProdutos();
   var ultimo=lsGet(LS_ULTIMO,null);
   if(ultimo)aplicarEstado(ultimo);
+  var pv0=document.getElementById('preco_venda'); if(pv0) pv0.value='';
   document.addEventListener('input',salvarUltimo);
   document.addEventListener('change',salvarUltimo);
   document.querySelectorAll('.plat-tab, #btn-classico, #btn-premium').forEach(function(b){
