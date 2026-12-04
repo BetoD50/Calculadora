@@ -31,6 +31,7 @@ input, select { width: 100%; background: #0b0e14; border: 1px solid #1e2533; bor
 input:focus, select:focus { border-color: var(--accent, #FFE600); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 11px; }
+.g3m { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 @media(max-width:600px){ .grid-2,.grid-3{ grid-template-columns:1fr 1fr; } }
 .input-unit { position: relative; }
 .unit-label { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #374151; pointer-events: none; }
@@ -148,8 +149,8 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <div id="rt-promo" style="display:none;flex:1 1 100%;font-size:12px;line-height:1.6;color:#fde68a;padding:6px 8px;border-top:1px solid #1a1f2e;"></div>
 </div>
 
-<div class="card">
-<div class="card-title neutro">📁 Meus Produtos <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;">— salvos neste navegador</span></div>
+<div class="card" id="card-produto-custos">
+<div class="card-title neutro">🧾 Produto e custos</div>
 <div style="margin-bottom:11px;">
 <label>🔗 SKU do produto <span style="color:#374151">busca custo, peso e medidas automaticamente (também aceita código MLB)</span></label>
 <div style="display:flex;gap:8px;">
@@ -157,92 +158,34 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <button onclick="buscarCustoTiny()" id="btn-tiny" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🔎 Buscar custo</button>
 </div>
 <div id="tiny-status" style="font-size:11px;margin-top:5px;min-height:14px;"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-<button onclick="salvarProdutoBanco()" id="btn-salvar-prod" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">💾 Salvar no cadastro de produtos</button>
-<button onclick="document.getElementById('imp-box').style.display=(document.getElementById('imp-box').style.display==='none'?'block':'none')" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">📥 Atualizar produtos (arquivos do UpSeller)</button>
-</div>
-<div id="imp-box" style="display:none;margin-top:8px;padding:10px;border:1px dashed #374151;border-radius:8px;font-size:11px;color:#9ca3af;line-height:1.6;">
-Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
-<label style="display:block;margin-top:4px;">Produtos (Export_Warehouse_Products…xlsx): <input type="file" id="imp-prod" accept=".xlsx,.xls,.csv" /></label>
-<label style="display:block;margin-top:4px;">Kits (Export_Kit…xlsx): <input type="file" id="imp-kit" accept=".xlsx,.xls,.csv" /></label>
-<button onclick="importarProdutos()" id="btn-imp" style="margin-top:8px;padding:7px 14px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:12px;font-weight:700;cursor:pointer;">Enviar e atualizar</button>
-<div id="imp-status" style="margin-top:6px;min-height:14px;"></div>
-</div>
-<div id="ads-topo" style="font-size:11px;margin-top:4px;color:#6b7280;line-height:1.5;"></div>
-<div style="margin-top:8px;">
-<button onclick="buscarFreteRealML()" id="btn-frete-real" style="padding:8px 14px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;font-weight:700;cursor:pointer;">🚚 Ver frete real cobrado pelo ML (por este SKU)</button>
-<div id="frete-real-status" style="font-size:11px;margin-top:5px;min-height:14px;"></div>
-<pre id="frete-real-debug" style="display:none;font-size:10px;color:#6b7280;background:#0b0e14;border:1px solid #1a1f2e;border-radius:7px;padding:8px;margin-top:6px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;"></pre>
-</div>
 </div>
 <div class="prod-bar">
 <div><label>Nome do produto</label><input type="text" id="prod_nome" placeholder="ex: Desempenadeira dentada 20cm" onchange="detectarCategoria()" /></div>
 <button onclick="salvarProduto()" style="padding:9px 16px;border-radius:7px;border:none;background:#22c55e;color:#04150a;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">💾 Salvar</button>
 <button onclick="limparTudo()" style="padding:9px 14px;border-radius:7px;border:1px solid #2a2f3e;background:transparent;color:#6b7280;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">Limpar</button>
 </div>
-<div id="lista-produtos" style="margin-top:12px;"></div>
+<div class="g3m" style="margin:11px 0;">
+<div><label>Custo (R$)</label><input type="number" id="custo" placeholder="0,00" step="0.01" min="0" oninput="calc()" /></div>
+<div><label>Embalagem (R$)</label><input type="number" id="outros" value="0" step="0.01" min="0" oninput="calc()" /></div>
+<div class="input-unit"><label>Peso</label><input type="number" id="peso_global" placeholder="0,0" step="0.01" min="0" oninput="sincronizarPeso()" /><span class="unit-label">kg</span></div>
 </div>
-
-<div class="card" id="card-vendidos">
-<div class="card-title neutro">📈 Meus produtos que vendem — margem real <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="vend-quando">— últimos 30 dias, direto do Mercado Livre</span></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-<button onclick="carregarVendidos()" id="btn-vendidos" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">📊 Carregar margem real</button>
-<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:11px;color:#9ca3af;cursor:pointer;"><input type="checkbox" id="vend-poucos" checked onchange="renderVendidos()" style="width:auto;margin:0;" /> esconder quem vendeu menos de 3 un</label>
+<div style="margin-bottom:11px;">
+<label>📐 Medidas da embalagem <span style="color:#374151">comprimento × largura × altura</span></label>
+<div class="g3m">
+<div class="input-unit"><input type="number" id="dim_c" placeholder="C" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
+<div class="input-unit"><input type="number" id="dim_l" placeholder="L" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
+<div class="input-unit"><input type="number" id="dim_a" placeholder="A" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
 </div>
-<div id="vend-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
-<div id="vend-resumo" style="display:none;margin-top:8px;"></div>
-<div id="vend-ordem" style="display:none;gap:6px;flex-wrap:wrap;margin-top:10px;">
-<button onclick="ordenarVendidos('pior')" id="vo-pior" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Piores primeiro</button>
-<button onclick="ordenarVendidos('lucro')" id="vo-lucro" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Mais lucro (R$)</button>
-<button onclick="ordenarVendidos('vendas')" id="vo-vendas" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Mais vendidos</button>
 </div>
-<div style="overflow-x:auto;margin-top:8px;"><table id="vend-tabela" style="width:100%;border-collapse:collapse;font-size:12px;"></table></div>
-<p class="fonte-nota" style="margin-top:8px;">Margem = o que sobrou de verdade depois de custo, imposto, comissão e frete (imposto 8% e custo da sua tabela). "Após ads" tira também o gasto com anúncios. Toque em Calcular para abrir o produto na calculadora e testar outro preço. Os dados vêm das suas vendas no Mercado Livre e se atualizam sozinhos. A "tarifa ML real" é o que o ML cobrou de verdade (comissão + taxa fixa, quando tem) sobre o preço vendido. No Flex, o bônus do ML é estimado.</p>
-</div>
-
-<div class="card" id="card-mudancas">
-<div class="card-title neutro">🔔 O que mudou nos anúncios do Mercado Livre <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="mud-quando"></span></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-<button onclick="carregarMudancas()" id="btn-mudancas" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">🔔 Ver mudanças</button>
-<select id="mud-dias" onchange="carregarMudancas()" style="width:auto;margin:0;padding:8px;font-size:12px;"><option value="7">últimos 7 dias</option><option value="30" selected>últimos 30 dias</option><option value="90">últimos 90 dias</option></select>
-</div>
-<div id="mud-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
-<div id="mud-corpo" style="margin-top:8px;"></div>
-<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 4 em 4 horas e anota toda mudança de preço, promoção (entrar, sair ou mudar de valor), status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). A Shopee é copiada do Turbo Marketplace (só preço e promoção, sem vendas por mudança). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
-</div>
-
-<div class="card" id="card-ads">
-<div class="card-title neutro">🎯 Ads: o que fazer <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="ads-quando">— últimos 30 dias, Mercado Livre</span></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-<button onclick="carregarAds()" id="btn-ads" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">🎯 Ver o que fazer nos ads</button>
-</div>
-<div id="ads-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
-<div id="ads-corpo" style="margin-top:8px;"></div>
-<p class="fonte-nota" style="margin-top:8px;">A campanha de cada anúncio vem do Mercado Livre (lida de 4 em 4 horas). A sugestão segue a sua regra: produto novo vai para Lançamento, produto que voltou ao estoque para Relançamento, os demais para Curva A, B ou C pelo faturamento da conta; quem gasta sem vender vai para Ajuste (20 ou mais cliques) ou SGI. É sugestão: o Mercado Livre não permite trocar campanha por aqui. Cada produto é medido pela própria margem (custo da sua tabela, imposto 8%, tarifa e frete reais). "ROAS de equilíbrio" é quanto o anúncio precisa vender para cada R$ 1 gasto só para não perder dinheiro; "ROAS p/ 15%" é para sobrar 15% depois do ads. "Entrar em ads": vende 5 ou mais por mês, estoque de 10 ou mais e margem de 25% ou mais antes do ads. Anúncio com menos de R$ 30 gastos em 30 dias ainda está maturando e não entra na lista. Estimativa, não garantia: ads também muda com época, preço e concorrência.</p>
-</div>
-
-<div class="card">
-<div class="card-title neutro">💰 Produto e Custos</div>
-<div class="grid-3" style="margin-bottom:11px;">
-<div><label>Custo do produto (R$)</label><input type="number" id="custo" placeholder="0,00" step="0.01" min="0" oninput="calc()" /></div>
+<div class="g3m">
 <div><label>Imposto (%)</label><input type="number" id="imposto" value="8" step="0.5" min="0" max="50" oninput="calc()" /></div>
-<div><label>Margem desejada (%)</label><input type="number" id="margem" value="30" step="1" min="0" oninput="calc()" /></div>
-</div>
-<div class="grid-3" style="margin-bottom:11px;">
-<div><label>Outros custos (R$) <span style="color:#374151">embalagem, op.</span></label><input type="number" id="outros" value="0" step="0.01" min="0" oninput="calc()" /></div>
-<div><label>Preço de venda (R$) <span style="color:#FFE600;font-size:10px;">ou deixe calcular</span></label><input type="number" id="preco_venda" placeholder="deixe vazio para calcular" step="0.01" min="0" oninput="calc()" /></div>
-<div class="input-unit"><label>Peso do produto <span style="color:#374151">usado em todas as plataformas</span></label><input type="number" id="peso_global" placeholder="0,0" step="0.01" min="0" oninput="sincronizarPeso()" /><span class="unit-label">kg</span></div>
-</div>
-<div style="padding-top:11px;border-top:1px solid #1a1f2e;margin-bottom:11px;">
-<div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">📐 Dimensões da embalagem <span style="color:#374151;font-weight:400;text-transform:none;">(para cálculo do peso cubado ML)</span></div>
-<div class="grid-3">
-<div class="input-unit"><label>Comprimento</label><input type="number" id="dim_c" placeholder="0" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
-<div class="input-unit"><label>Largura</label><input type="number" id="dim_l" placeholder="0" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
-<div class="input-unit"><label>Altura</label><input type="number" id="dim_a" placeholder="0" step="1" min="0" oninput="sincronizarPeso()" /><span class="unit-label">cm</span></div>
+<div><label>Margem (%)</label><input type="number" id="margem" value="30" step="1" min="0" oninput="calc()" /></div>
+<div><label>Preço (R$) <span style="color:#FFE600;font-size:10px;" title="Deixe vazio para a calculadora sugerir o preço da margem">vazio = calcula</span></label><input type="number" id="preco_venda" placeholder="calcular" step="0.01" min="0" oninput="calc()" /></div>
 </div>
 </div>
-<div style="padding-top:11px;border-top:1px solid #1a1f2e;">
-<div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">📊 Comissão da Plataforma</div>
+
+<div class="card" id="card-regras">
+<div class="card-title neutro">📊 Regras da plataforma</div>
 <div id="com-ml">
 <div style="margin-bottom:10px;">
 <label>📂 Categoria ML <span style="color:#374151">detectada sozinha pelo nome do produto</span></label>
@@ -287,7 +230,92 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 <div class="com-info">Comissão Shopee automática por faixa de preço (mais R$0,49 de Taxa de Devolução Fácil por pedido):<br><strong>Até R$7,99:</strong> 50% &nbsp;|&nbsp; <strong>R$8–R$79,99:</strong> 20% + R$4,50 &nbsp;|&nbsp; <strong>R$80–R$99,99:</strong> 14% + R$16<br><strong>R$100–R$199,99:</strong> 14% + R$20 &nbsp;|&nbsp; <strong>R$200 ou mais:</strong> 14% + R$26<br><span style="color:#4b5563;font-size:11px;">Teto de R$100 na comissão foi removido em março/2026.</span></div>
 </div>
 <div id="com-tik" style="display:none;"><div class="com-info">Comissão TikTok Shop automática por faixa de preço:<br><strong>Até R$50:</strong> 10% + R$4 &nbsp;|&nbsp; <strong>Acima R$50:</strong> 6% + R$6<br>Taxa de Envio (frete): <strong>6% sobre o valor do pedido</strong></div></div>
+
+<div style="padding-top:11px;margin-top:12px;border-top:1px solid #1a1f2e;">
+<div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">📣 Custo de marketing <span id="mk-roas" style="text-transform:none;letter-spacing:0;font-weight:700;color:#22c55e;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:6px;padding:2px 8px;">ROAS —</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:11px;">
+<div><label>Ads (%)</label><input type="number" id="mk_ads" value="0" step="0.5" min="0" max="60" oninput="mkRoasLabel();calc()" /></div>
+<div><label>Desconto (%)</label><input type="number" id="promo_pct" value="0" step="0.5" min="0" max="80" oninput="calc()" /></div>
+<div id="mk-afil"><label>Afiliado (%)</label><input type="number" id="afiliado_pct" value="0" step="0.5" min="0" max="30" oninput="calc()" /></div>
+<div><label>Cupom (%)</label><input type="number" id="cupom_pct" value="0" step="0.5" min="0" max="50" oninput="calc()" /></div>
+<div><label>Cupom (R$)</label><input type="number" id="cupom_rs" value="0" step="0.5" min="0" oninput="calc()" /></div>
 </div>
+<div id="mk-nota" style="font-size:10px;color:#6b7280;margin-top:7px;line-height:1.5;">Ads e afiliado saem de dentro do preço. Desconto e cupom baixam o que o cliente paga, então o preço de vitrine sobe para a margem continuar a mesma. Tudo zerado = conta normal.</div>
+<div id="mk-nota-sh" style="display:none;font-size:10px;color:#6b7280;margin-top:4px;">Na Shopee o afiliado é escolhido acima, em "Afiliado da Shopee".</div>
+</div>
+</div>
+
+<div class="card" id="card-meus-produtos">
+<div class="card-title neutro">📁 Meus produtos e cadastro <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;">— salvos neste navegador e no cadastro por SKU</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+<button onclick="salvarProdutoBanco()" id="btn-salvar-prod" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">💾 Salvar no cadastro de produtos</button>
+<button onclick="document.getElementById('imp-box').style.display=(document.getElementById('imp-box').style.display==='none'?'block':'none')" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">📥 Atualizar produtos (arquivos do UpSeller)</button>
+</div>
+<div id="imp-box" style="display:none;margin-top:8px;padding:10px;border:1px dashed #374151;border-radius:8px;font-size:11px;color:#9ca3af;line-height:1.6;">
+Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
+<label style="display:block;margin-top:4px;">Produtos (Export_Warehouse_Products…xlsx): <input type="file" id="imp-prod" accept=".xlsx,.xls,.csv" /></label>
+<label style="display:block;margin-top:4px;">Kits (Export_Kit…xlsx): <input type="file" id="imp-kit" accept=".xlsx,.xls,.csv" /></label>
+<button onclick="importarProdutos()" id="btn-imp" style="margin-top:8px;padding:7px 14px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:12px;font-weight:700;cursor:pointer;">Enviar e atualizar</button>
+<div id="imp-status" style="margin-top:6px;min-height:14px;"></div>
+</div>
+<div id="ads-topo" style="font-size:11px;margin-top:4px;color:#6b7280;line-height:1.5;"></div>
+<div style="margin-top:8px;">
+<button onclick="buscarFreteRealML()" id="btn-frete-real" style="padding:8px 14px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;font-weight:700;cursor:pointer;">🚚 Ver frete real cobrado pelo ML (por este SKU)</button>
+<div id="frete-real-status" style="font-size:11px;margin-top:5px;min-height:14px;"></div>
+<pre id="frete-real-debug" style="display:none;font-size:10px;color:#6b7280;background:#0b0e14;border:1px solid #1a1f2e;border-radius:7px;padding:8px;margin-top:6px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;"></pre>
+</div>
+<div id="lista-produtos" style="margin-top:12px;"></div>
+</div>
+
+<div class="card" id="card-vendidos">
+<div class="card-title neutro">📈 Meus produtos que vendem — margem real <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="vend-quando">— últimos 30 dias, direto do Mercado Livre</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<button onclick="carregarVendidos()" id="btn-vendidos" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">📊 Carregar margem real</button>
+<label style="display:flex;align-items:center;gap:6px;margin:0;font-size:11px;color:#9ca3af;cursor:pointer;"><input type="checkbox" id="vend-poucos" checked onchange="renderVendidos()" style="width:auto;margin:0;" /> esconder quem vendeu menos de 3 un</label>
+</div>
+<div id="vend-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
+<div id="vend-resumo" style="display:none;margin-top:8px;"></div>
+<div id="vend-ordem" style="display:none;gap:6px;flex-wrap:wrap;margin-top:10px;">
+<button onclick="ordenarVendidos('pior')" id="vo-pior" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Piores primeiro</button>
+<button onclick="ordenarVendidos('lucro')" id="vo-lucro" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Mais lucro (R$)</button>
+<button onclick="ordenarVendidos('vendas')" id="vo-vendas" style="padding:6px 12px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:11px;font-weight:700;cursor:pointer;">Mais vendidos</button>
+</div>
+<div style="overflow-x:auto;margin-top:8px;"><table id="vend-tabela" style="width:100%;border-collapse:collapse;font-size:12px;"></table></div>
+<p class="fonte-nota" style="margin-top:8px;">Margem = o que sobrou de verdade depois de custo, imposto, comissão e frete (imposto 8% e custo da sua tabela). "Após ads" tira também o gasto com anúncios. Toque em Calcular para abrir o produto na calculadora e testar outro preço. Os dados vêm das suas vendas no Mercado Livre e se atualizam sozinhos. A "tarifa ML real" é o que o ML cobrou de verdade (comissão + taxa fixa, quando tem) sobre o preço vendido. No Flex, o bônus do ML é estimado.</p>
+</div>
+
+<div class="card" id="card-mudancas">
+<div class="card-title neutro">🔔 O que mudou nos anúncios do Mercado Livre <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="mud-quando"></span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<button onclick="carregarMudancas()" id="btn-mudancas" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">🔔 Ver mudanças</button>
+<select id="mud-dias" onchange="carregarMudancas()" style="width:auto;margin:0;padding:8px;font-size:12px;"><option value="7">últimos 7 dias</option><option value="30" selected>últimos 30 dias</option><option value="90">últimos 90 dias</option></select>
+</div>
+<div id="mud-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
+<div id="mud-corpo" style="margin-top:8px;"></div>
+<p class="fonte-nota" style="margin-top:8px;">O banco lê seus anúncios de 4 em 4 horas e anota toda mudança de preço, promoção (entrar, sair ou mudar de valor), status, estoque, título e tipo de envio. "Antes" e "depois" comparam as vendas por dia e o gasto com ads nos 7 dias antes e nos até 7 dias depois da mudança (o "depois" só aparece a partir do dia seguinte). A Shopee é copiada do Turbo Marketplace (só preço e promoção, sem vendas por mudança). Promoção e vendas têm outros fatores no meio, então use como pista, não como prova. O Mercado Livre não informa quem mexeu.</p>
+</div>
+
+<div class="card" id="card-tabela">
+<div class="card-title neutro">📋 Tabela de preços — vários produtos de uma vez</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:6px;">Cole os SKUs (um por linha ou separados por vírgula, até 60). Ela busca o custo, o peso e as medidas de cada um e calcula o preço de Mercado Livre Clássico, Premium, Shopee e TikTok Shop na margem e no imposto abaixo. Mudou a margem ou o imposto? É só calcular de novo. Usa também o Ads, o afiliado, o desconto e o cupom que estiverem preenchidos em "Regras da plataforma".</div>
+<textarea id="tab-skus" rows="3" placeholder="ex: 9ZN, 8ZK, 4WX" style="width:100%;box-sizing:border-box;background:#0b0e14;color:#e5e7eb;border:1px solid #2a2f3e;border-radius:7px;padding:8px;font-family:inherit;font-size:13px;"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px;">
+<div><label style="font-size:11px;">Margem (%)</label><input type="number" id="tab-margem" value="30" step="0.5" style="width:90px;" /></div>
+<div><label style="font-size:11px;">Imposto (%)</label><input type="number" id="tab-imposto" value="8" step="0.5" style="width:90px;" /></div>
+<button onclick="calcularTabela()" id="btn-tabela" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">Calcular tabela</button>
+<button onclick="exportarTabela()" id="btn-tabela-xls" style="display:none;padding:9px 16px;border-radius:7px;border:1px solid #22c55e;background:transparent;color:#22c55e;font-size:13px;font-weight:700;cursor:pointer;">📥 Baixar Excel</button>
+</div>
+<div id="tab-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
+<div id="tab-corpo" style="margin-top:8px;overflow-x:auto;"></div>
+</div>
+<div class="card" id="card-ads">
+<div class="card-title neutro">🎯 Ads: o que fazer <span style="color:#374151;font-weight:400;text-transform:none;letter-spacing:0;" id="ads-quando">— últimos 30 dias, Mercado Livre</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<button onclick="carregarAds()" id="btn-ads" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;">🎯 Ver o que fazer nos ads</button>
+</div>
+<div id="ads-status" style="font-size:11px;margin-top:6px;min-height:14px;color:#6b7280;"></div>
+<div id="ads-corpo" style="margin-top:8px;"></div>
+<p class="fonte-nota" style="margin-top:8px;">A campanha de cada anúncio vem do Mercado Livre (lida de 4 em 4 horas). A sugestão segue a sua regra: produto novo vai para Lançamento, produto que voltou ao estoque para Relançamento, os demais para Curva A, B ou C pelo faturamento da conta; quem gasta sem vender vai para Ajuste (20 ou mais cliques) ou SGI. É sugestão: o Mercado Livre não permite trocar campanha por aqui. Cada produto é medido pela própria margem (custo da sua tabela, imposto 8%, tarifa e frete reais). "ROAS de equilíbrio" é quanto o anúncio precisa vender para cada R$ 1 gasto só para não perder dinheiro; "ROAS p/ 15%" é para sobrar 15% depois do ads. "Entrar em ads": vende 5 ou mais por mês, estoque de 10 ou mais e margem de 25% ou mais antes do ads. Anúncio com menos de R$ 30 gastos em 30 dias ainda está maturando e não entra na lista. Estimativa, não garantia: ads também muda com época, preço e concorrência.</p>
 </div>
 
 <div class="card" id="card-veredito" style="display:none;border:1.5px solid #374151;">
@@ -370,6 +398,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 <div class="res-label" id="res-label">💡 Preço sugerido — margem de 30%</div>
 <div class="res-preco" id="res-preco">—</div>
 <div class="res-detalhe" id="res-detalhe"></div>
+<div id="res-vitrine" style="font-size:12px;color:#fde68a;margin-top:6px;line-height:1.6;"></div>
 </div>
 
 <div class="metricas" id="metricas" style="display:none;">
@@ -427,15 +456,8 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 </div>
 
 <div class="card" id="card-promo" style="display:none;">
-<div class="card-title" style="color:#a78bfa;">🎯 Promoção · Cupom · Afiliado · Ads</div>
-<div class="grid-3" style="margin-bottom:11px;">
-<div><label>Promoção / Desconto (%)</label><input type="number" id="promo_pct" value="0" step="0.5" min="0" max="80" oninput="calcPromo()" /></div>
-<div><label>Cupom (%)</label><input type="number" id="cupom_pct" value="0" step="0.5" min="0" max="50" oninput="calcPromo()" /></div>
-<div><label>Afiliado (%)</label><input type="number" id="afiliado_pct" value="0" step="0.5" min="0" max="30" oninput="calcPromo()" /></div>
-</div>
-<div class="grid-3" style="margin-bottom:11px;">
-<div><label>Cupom (R$) <span style="color:#374151">valor fixo, como o do ML</span></label><input type="number" id="cupom_rs" value="0" step="0.5" min="0" oninput="calcPromo()" /></div>
-</div>
+<div class="card-title" style="color:#a78bfa;">🎯 Promoção e cupom — quanto aguenta</div>
+<div style="font-size:11px;color:#6b7280;margin-bottom:10px;">Desconto, cupom, afiliado e Ads se preenchem em "Regras da plataforma" e já estão no preço. Aqui você vê o cupom máximo, o preço mínimo e o ACOS que empata.</div>
 <div id="promo-resultado" style="display:none;">
 <div id="promo-painel" style="display:none;margin-bottom:12px;">
 <div id="pp-topo" style="border-radius:10px;padding:14px;margin-bottom:10px;"></div>
@@ -542,6 +564,14 @@ const TIK_COM=[{max:50,pct:0.10,fixo:4},{max:Infinity,pct:0.06,fixo:6}];
 let plat='ml';
 let classicoBase=12, premiumBase=17;
 let ultimoPrecoCalc=0;
+// ── Custo de marketing que entra no preço: Ads e afiliado (% do preço), desconto e cupom (do preço de vitrine) ──
+function mkNum(id){var e=document.getElementById(id);return Math.max(0,parseFloat(String(e?e.value:'').replace(',','.'))||0);}
+function mkAds(){return mkNum('mk_ads');}
+function mkRoasLabel(){var e=document.getElementById('mk-roas');if(!e)return;var a=mkAds();e.textContent=a>0?('ROAS '+(100/a).toFixed(1)):'ROAS —';}
+function mkExtraPct(plt){return (mkAds()+((plt||plat)==='sh'?0:mkNum('afiliado_pct')))/100;}
+function mkDescPct(){return Math.min(0.9,(mkNum('promo_pct')+mkNum('cupom_pct'))/100);}
+function mkVitrine(R){return (R+mkNum('cupom_rs'))/(1-mkDescPct());}
+function mkReal(V){return V*(1-mkDescPct())-mkNum('cupom_rs');}
 
 function fmt(v){return 'R$ '+(v||0).toFixed(2).replace('.',',');}
 function pct(v){return (v||0).toFixed(1)+'%';}
@@ -1053,8 +1083,8 @@ function atualizarPainelPromo(precoBase,promoPct,cupomAtual,afil,cb,impPct,preco
   document.getElementById('pp-cupmax').textContent=fmt(cupMax);
   document.getElementById('pp-cupmax-obs').innerHTML='Até aqui a margem fica em '+MARGEM_MIN+'%. Preço mínimo para '+MARGEM_MIN+'%: <strong style="color:#e5e7eb;">'+fmt(p15)+'</strong>.';
   document.getElementById('pp-piso').textContent=fmt(p0);
-  var ac=document.getElementById('pp-acos'), ac15=Math.max(0,r.margem-MARGEM_MIN);
-  ac.textContent=(r.margem>0?r.margem.toFixed(1):'0.0')+'%'; ac.style.color=r.margem>0?'#e5e7eb':'#f87171';
+  var ac=document.getElementById('pp-acos'), ac15=Math.max(0,r.margem+mkAds()-MARGEM_MIN);
+  var acT=r.margem+mkAds();ac.textContent=(acT>0?acT.toFixed(1):'0.0')+'%'; ac.style.color=acT>0?'#e5e7eb':'#f87171';
   document.getElementById('pp-acos-obs').innerHTML='Acima disso o ads dá prejuízo. Para manter '+MARGEM_MIN+'% o ads não passa de <strong style="color:#e5e7eb;">'+ac15.toFixed(1)+'%</strong> da venda.';
   var vals=[0,1,2,3,4,5,6,8,10];
   if(cupMax>0) vals.push(Math.round(cupMax*100)/100);
@@ -1091,17 +1121,17 @@ function calcPromo(){
   const freteDesc=getFrete(precoDesc);
   const comDesc=getComissao(precoDesc);
   const impDesc=precoDesc*(impPct/100);
-  const custoAfiliado=precoDesc*(afiliadoPct/100);
-  const lucroRestante=precoDesc-custoBaseP-freteDesc.f1-impDesc-comDesc.val-custoAfiliado;
+  const custoAfiliado=precoDesc*((plat==='sh'?0:afiliadoPct)/100);
+  const lucroRestante=precoDesc-custoBaseP-freteDesc.f1-impDesc-comDesc.val;
   const margemRestante=precoDesc>0?(lucroRestante/precoDesc)*100:0;
   const elFreteR=document.getElementById('p-frete-recalc');
   const elComR=document.getElementById('p-com-recalc');
   if(elFreteR) elFreteR.textContent=fmt(freteDesc.f1);
   if(elComR) elComR.textContent=fmt(comDesc.val)+' ('+comDesc.label+')';
-  const adsMaxR=Math.max(0,lucroRestante);
+  const adsMaxR=Math.max(0,lucroRestante+precoDesc*mkAds()/100);
   const adsMaxPct=precoDesc>0?(adsMaxR/precoDesc)*100:0;
   const margemMinima=10;
-  const adsSaudavelR=Math.max(0,lucroRestante-precoDesc*(margemMinima/100));
+  const adsSaudavelR=Math.max(0,lucroRestante+precoDesc*mkAds()/100-precoDesc*(margemMinima/100));
   const adsSaudavelPct=precoDesc>0?(adsSaudavelR/precoDesc)*100:0;
   document.getElementById('p-preco-desc').textContent=fmt(precoDesc);
   document.getElementById('p-desc-total').textContent='-'+fmt(descTotal)+' ('+(precoBase>0?(descTotal/precoBase*100):0).toFixed(1)+'%)';
@@ -1124,7 +1154,7 @@ function calcPromo(){
   ultimoLucroPromo=lucroRestante;
   ultimoPrecoDescCalc=precoDesc;
   renderAdsReal();
-  atualizarPainelPromo(precoBase,promoPct,precoBase*(cupomPct/100)+cupomRs,afiliadoPct,custoBaseP,impPct,precoDesc);
+  atualizarPainelPromo(precoBase,promoPct,precoBase*(cupomPct/100)+cupomRs,0,custoBaseP,impPct,precoDesc);
   document.getElementById('promo-resultado').style.display='block';
 }
 
@@ -1235,6 +1265,7 @@ function setPlat(p){
   document.getElementById('com-ml').style.display=p==='ml'?'block':'none';
   document.getElementById('com-sh').style.display=p==='sh'?'block':'none';
   document.getElementById('com-tik').style.display=p==='tik'?'block':'none';
+  var mkA=document.getElementById('mk-afil'),mkS=document.getElementById('mk-nota-sh');if(mkA)mkA.style.display=p==='sh'?'none':'block';if(mkS)mkS.style.display=p==='sh'?'block':'none';
   document.documentElement.style.setProperty('--accent',p==='ml'?'#FFE600':p==='sh'?'#EE4D2D':'#fff');
   calc();
 }
@@ -1339,6 +1370,11 @@ function mlFlexLiquido(preco){return preco>=ML_LIMITE_FIXO?ML_FLEX_ACIMA:(preco>
 function mlFlexOn(preco){var el=document.getElementById('ml-custofixo');return !!(el&&el.checked&&preco>0);}
 function mlComBonus(preco,r){if(!mlFlexOn(preco))return r;var m=document.getElementById('ml-frete-manual');if(m&&parseFloat(m.value)>0)return r;var t=mlFlexLiquido(preco);return{f1:t,f2:t};}
 function getComissao(preco,platOverride){
+  var r=getComissaoBase(preco,platOverride), ex=mkExtraPct(platOverride||plat);
+  if(ex>0) r={val:r.val+preco*ex,label:r.label+' + ads/afiliado '+(ex*100).toFixed(1).replace('.',',')+'%'};
+  return r;
+}
+function getComissaoBase(preco,platOverride){
   var plt=platOverride||plat;
   if(plt==='ml'){const pctVal=(parseFloat(document.getElementById('ml-com-pct').value)||12)/100;return{val:preco*pctVal,label:(pctVal*100).toFixed(1)+'%'};}
   if(plt==='sh'){
@@ -1425,7 +1461,7 @@ function lucroCaso(cb,impPct,preco,flex){
 }
 function precoParaMargem(cb,impPct,mrg,flex,extra){
   var cp=(parseFloat(document.getElementById('ml-com-pct').value)||12)/100;
-  var den=Math.max(0.01,1-impPct/100-cp-mrg/100-(extra||0)/100);
+  var den=Math.max(0.01,1-impPct/100-cp-mkExtraPct('ml')-mrg/100-(extra||0)/100);
   var p=cb/den;
   for(var i=0;i<30;i++){var n=(cb+freteCaso(p,flex))/den;if(Math.abs(n-p)<0.005){p=n;break;}p=n;}
   return p;
@@ -1541,6 +1577,7 @@ function simularKits(){
 }
 
 function calc(){
+  mkRoasLabel();
   const custo=parseFloat(document.getElementById('custo').value)||0;
   const impPct=parseFloat(document.getElementById('imposto').value)||0;
   const margDes=parseFloat(document.getElementById('margem').value)||0;
@@ -1561,11 +1598,11 @@ function calc(){
   const custoBase=custo+outros;
   const precoSug=calcPrecoSug(custoBase,margDes);
   const precoBE=calcPrecoSug(custoBase,0);
-  const preco=precoM>0?precoM:precoSug;
+  const preco=precoM>0?mkReal(precoM):precoSug;
   const frete=getFrete(preco);
   const com=getComissao(preco);
   const imp=preco*(impPct/100);
-  ultimoPrecoCalc=preco;
+  ultimoPrecoCalc=mkVitrine(preco);
   atualizarVeredito(custoBase,impPct,preco);
   rp.classList.add('visible');
   document.getElementById('card-promo').style.display='block';
@@ -1578,20 +1615,27 @@ function calc(){
   if(precoM>0){
     // modo "preço → lucro": o destaque é sempre o preço para a margem desejada; embaixo, o resultado no preço digitado
     document.getElementById('res-label').textContent='🎯 Preço para '+margDes+'% de margem ('+nomePlat+')';
-    resPrecoEl.textContent=fmt(precoSug);
+    resPrecoEl.textContent=fmt(mkVitrine(precoSug));
     resPrecoEl.style.color='';
     document.getElementById('res-detalhe').innerHTML='<strong style="color:'+(lucroAgora<0?'#ef4444':(margAgora>=margDes?'#22c55e':'#f59e0b'))+';">No preço que está digitado ('+fmt(precoM)+'): '+(lucroAgora>=0?'lucro ':'prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora)+'</strong><br>Preço '+fmt(precoM)+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br><span style="color:#9ca3af;">As caixas e o veredito abaixo usam o preço digitado.</span> <button onclick="var e=document.getElementById(\'preco_venda\');e.value=\'\';calc();" style="margin-left:4px;padding:3px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Limpar preço digitado</button>';
   } else {
     document.getElementById('res-label').textContent='💡 Preço sugerido — margem de '+margDes+'% ('+nomePlat+')';
-    resPrecoEl.textContent=fmt(precoSug);
+    resPrecoEl.textContent=fmt(mkVitrine(precoSug));
     resPrecoEl.style.color='';
     document.getElementById('res-detalhe').innerHTML='Custo: '+fmt(custo)+(outros>0?' | Outros: '+fmt(outros):'')+' | Frete: '+fmt(frete.f1)+' | Imposto '+impPct+'%: '+fmt(imp)+' | Comissão: '+fmt(com.val)+' | Lucro: <strong>'+fmt(lucroAgora)+'</strong>';
   }
+  (function(){
+    var vv=document.getElementById('res-vitrine'); if(!vv) return;
+    var V=mkVitrine(precoM>0?preco:precoSug), R=precoM>0?preco:precoSug, ex=mkExtraPct(plat), partes=[];
+    if(V-R>0.005) partes.push('🏷️ Anuncie por <strong>'+fmt(V)+'</strong>: depois do desconto e do cupom o cliente paga <strong>'+fmt(R)+'</strong>.');
+    if(ex>0) partes.push('📣 Ads e afiliado levam '+(ex*100).toFixed(1).replace('.',',')+'% do preço ('+fmt(R*ex)+' por venda); já estão na conta.');
+    vv.innerHTML=partes.join('<br>');
+  })();
   met.style.display='grid';
   const lucro=preco-custoBase-frete.f1-imp-com.val;
   const margR=(lucro/preco)*100;
   const roi=(lucro/custoBase)*100;
-  (function(){var lb=lucro,pc=false;if(plat==='ml'){try{lb=Math.min(lucroCaso(custoBase,impPct,preco,true).lucro,lucroCaso(custoBase,impPct,preco,false).lucro);pc=true;}catch(e){}}atualizarRoas(preco,lb,nomePlat,pc);})();
+  (function(){var lb=lucro,pc=false;if(plat==='ml'){try{lb=Math.min(lucroCaso(custoBase,impPct,preco,true).lucro,lucroCaso(custoBase,impPct,preco,false).lucro);pc=true;}catch(e){}}atualizarRoas(preco,lb+preco*mkAds()/100,nomePlat,pc);})();
   set('v-lucro',fmt(lucro),'m-lucro',margR>=20?'ok':margR>=10?'warn':'bad');
   set('v-margem',pct(margR),'m-margem',margR>=25?'ok':margR>=12?'warn':'bad');
   set('v-roi',pct(roi),'m-roi',roi>=40?'ok':roi>=20?'warn':'bad');
@@ -1707,6 +1751,7 @@ function atualizarComparativoPlataformas(custoBase,impPct,margDes,precoM){
 // FIXA (não lê o campo da tela) — serve pra comparar Clássico x Premium ao
 // mesmo tempo, sem depender de qual dos dois está "ativo" no momento.
 function calcPrecoComPct(custoBase,impPct,mrg,pctComissao){
+  pctComissao+=mkExtraPct('ml');
   let p=custoBase/Math.max(0.01,1-impPct/100-mrg/100-pctComissao);
   for(let i=0;i<25;i++){
     const comVal=p*pctComissao;
@@ -2067,6 +2112,75 @@ async function salvarProdutoBanco(){
   }catch(e){status.style.color='#ef4444';status.textContent='⛔ Falha de conexão ao salvar.';}
 }
 
+
+// ── Tabela de preços de vários produtos (margem e imposto de uma vez) ──
+var tabLinhas=[];
+async function calcularTabela(){
+  var st=document.getElementById('tab-status'),btn=document.getElementById('btn-tabela'),corpo=document.getElementById('tab-corpo');
+  var skus=(document.getElementById('tab-skus').value||'').split(/[\s,;]+/).map(function(x){return x.trim();}).filter(Boolean);
+  var vistos={};skus=skus.filter(function(x){var k=x.toUpperCase();if(vistos[k])return false;vistos[k]=1;return true;});
+  if(!skus.length){st.style.color='#f59e0b';st.textContent='⚠️ Cole pelo menos um SKU.';return;}
+  if(skus.length>60){st.style.color='#f59e0b';st.textContent='⚠️ Máximo de 60 SKUs por vez. Você colou '+skus.length+'.';return;}
+  var mrg=parseFloat(document.getElementById('tab-margem').value)||0, imp=parseFloat(document.getElementById('tab-imposto').value)||0;
+  var outros=parseFloat(document.getElementById('outros').value)||0;
+  btn.disabled=true;st.style.color='#6b7280';st.textContent='⏳ Buscando '+skus.length+' produto(s)...';
+  var ids=['peso_global','dim_c','dim_l','dim_a','ml-frete-manual'], salvo={};
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)salvo[id]=el.value;});
+  var dados=[];
+  try{
+    for(var i=0;i<skus.length;i+=4){
+      var lote=skus.slice(i,i+4);
+      var rs=await Promise.all(lote.map(function(sk){return supaRpc('produto_pin',{p_sku:sk}).catch(function(){return {erro:'falha'};});}));
+      rs.forEach(function(r,j){dados.push({sku:lote[j],r:r});});
+      if(rs.some(function(r){return r&&(r.erro==='pin_invalido'||r.erro==='bloqueado');})){break;}
+    }
+    if(dados.some(function(d){return d.r&&d.r.erro==='pin_invalido';})){st.style.color='#ef4444';st.textContent='🔒 Precisa do PIN para buscar os produtos.';btn.disabled=false;return;}
+    if(dados.some(function(d){return d.r&&d.r.erro==='bloqueado';})){st.style.color='#ef4444';st.textContent='🔒 Muitas tentativas de PIN. Aguarde 10 minutos.';btn.disabled=false;return;}
+    var man=document.getElementById('ml-frete-manual');if(man)man.value='';
+    tabLinhas=[];var semCusto=[];
+    dados.forEach(function(d){
+      var r=d.r||{};
+      if(r.erro||!(r.custo>0)){semCusto.push(d.sku+(r.erro==='nao_encontrado'?' (não está no cadastro)':' (sem custo)'));return;}
+      document.getElementById('peso_global').value=r.peso>0?r.peso:'';
+      document.getElementById('dim_c').value=r.comprimento>0?r.comprimento:'';
+      document.getElementById('dim_l').value=r.largura>0?r.largura:'';
+      document.getElementById('dim_a').value=r.altura>0?r.altura:'';
+      var cb=Number(r.custo)+outros;
+      var c=calcPrecoComPct(cb,imp,mrg,classicoBase/100), p=calcPrecoComPct(cb,imp,mrg,premiumBase/100);
+      var sh=calcPrecoPlataforma(cb,imp,mrg,'sh'), tk=calcPrecoPlataforma(cb,imp,mrg,'tik');
+      tabLinhas.push({sku:d.sku,nome:r.nome||'',custo:Number(r.custo),peso:r.peso>0?Number(r.peso):0,c:c,p:p,sh:sh,tk:tk});
+    });
+  }catch(e){st.style.color='#ef4444';st.textContent='⛔ Falha ao buscar. Tente de novo.';}
+  ids.forEach(function(id){var el=document.getElementById(id);if(el&&salvo[id]!==undefined)el.value=salvo[id];});
+  try{calc();}catch(e){}
+  btn.disabled=false;
+  if(!tabLinhas.length){corpo.innerHTML='';document.getElementById('btn-tabela-xls').style.display='none';st.style.color='#f59e0b';st.textContent='Nenhum produto com custo. '+(semCusto.length?'Sem dados: '+semCusto.join(', ')+'.':'');return;}
+  st.style.color='#6b7280';
+  st.innerHTML='Margem '+mrg+'% · imposto '+imp+'%'+(outros>0?' · outros custos '+fmt(outros):'')+'. '+(semCusto.length?'<span style="color:#f59e0b;">Fora da tabela: '+semCusto.join(', ')+'.</span>':'')+(tabLinhas.some(function(x){return !(x.peso>0);})?' <span style="color:#f59e0b;">Produto sem peso: frete de ML e Shopee fica de fora da conta.</span>':'');
+  var th='padding:5px;font-size:10px;color:#9ca3af;';
+  var cel=function(x){return '<td style="padding:6px 5px;"><strong style="color:#e5e7eb;">'+fmt(x.preco)+'</strong><div style="font-size:9px;color:#6b7280;">lucro '+fmt(x.lucro)+'</div></td>';};
+  var h='<table style="width:100%;border-collapse:collapse;font-size:12px;"><tr style="text-align:right;"><th style="text-align:left;'+th+'">Produto</th><th style="'+th+'">Custo</th><th style="'+th+'">ML Clássico</th><th style="'+th+'">ML Premium</th><th style="'+th+'">Shopee</th><th style="'+th+'">TikTok</th></tr>';
+  tabLinhas.forEach(function(x){
+    h+='<tr style="border-top:1px solid #2a2f3e;text-align:right;"><td style="text-align:left;padding:6px 5px;max-width:220px;"><div style="color:#e5e7eb;">'+limparTxt(x.nome||x.sku)+'</div><div style="font-size:10px;color:#6b7280;">'+limparTxt(x.sku)+'</div></td><td style="padding:6px 5px;">'+fmt(x.custo)+'</td>'+cel(x.c)+cel(x.p)+cel(x.sh)+cel(x.tk)+'</tr>';
+  });
+  corpo.innerHTML=h+'</table>';
+  document.getElementById('btn-tabela-xls').style.display='inline-block';
+}
+function exportarTabela(){
+  if(!tabLinhas.length)return;
+  if(typeof XLSX==='undefined'){alert('O leitor de Excel não carregou. Confira a internet e recarregue a página.');return;}
+  var mrg=document.getElementById('tab-margem').value, imp=document.getElementById('tab-imposto').value;
+  var r2=function(v){return Math.round(v*100)/100;};
+  var linhas=tabLinhas.map(function(x){return{
+    'SKU':x.sku,'Produto':x.nome,'Custo':r2(x.custo),'Peso (kg)':x.peso,
+    'ML Clássico (preço)':r2(x.c.preco),'ML Clássico (lucro)':r2(x.c.lucro),
+    'ML Premium (preço)':r2(x.p.preco),'ML Premium (lucro)':r2(x.p.lucro),
+    'Shopee (preço)':r2(x.sh.preco),'Shopee (lucro)':r2(x.sh.lucro),
+    'TikTok Shop (preço)':r2(x.tk.preco),'TikTok Shop (lucro)':r2(x.tk.lucro)};});
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Preços');
+  XLSX.writeFile(wb,'tabela-precos-margem'+mrg+'-imposto'+imp+'.xlsx');
+}
+
 function lerPlanilha(arquivo){
   return new Promise(function(ok,err){
     var fr=new FileReader();
@@ -2153,7 +2267,7 @@ async function buscarFreteRealML(){
 // ═══════════════════════════════════
 var LS_ULTIMO='calc_ultimo_v1';
 var LS_PRODUTOS='calc_produtos_v1';
-var CAMPOS=['prod_nome','tiny_sku','custo','imposto','margem','outros','preco_venda','peso_global','dim_c','dim_l','dim_a','ml-com-pct','ml-frete-manual','promo_pct','cupom_pct','afiliado_pct','sh_afiliado','ads_gasto','ads_receita_ads','ads_receita_total'];
+var CAMPOS=['prod_nome','tiny_sku','custo','imposto','margem','outros','preco_venda','peso_global','dim_c','dim_l','dim_a','ml-com-pct','ml-frete-manual','promo_pct','cupom_pct','afiliado_pct','cupom_rs','mk_ads','sh_afiliado','ads_gasto','ads_receita_ads','ads_receita_total'];
 
 function lsGet(chave,padrao){
   try{var v=localStorage.getItem(chave);return v?JSON.parse(v):padrao;}catch(e){return padrao;}
@@ -2225,6 +2339,8 @@ function salvarProduto(){
   if(lsSet(LS_PRODUTOS,lista)){
     renderProdutos();
     avisoProdutos((idx>=0?'✅ "'+nome+'" atualizado.':'✅ "'+nome+'" salvo.'),'#22c55e');
+    // se o SKU estiver preenchido, grava também no cadastro (banco): da próxima vez é só digitar o SKU, em qualquer aparelho
+    if((document.getElementById('tiny_sku').value||'').trim()){salvarProdutoBanco();}
   } else {
     avisoProdutos('⚠️ Não consegui salvar. O navegador pode estar em modo anônimo.','#ef4444');
   }
@@ -2258,7 +2374,7 @@ function limparTudo(){
     if(id==='imposto')el.value='8';
     else if(id==='margem')el.value='30';
     else if(id==='ml-com-pct')el.value=classicoBase;
-    else if(id==='outros'||id==='promo_pct'||id==='cupom_pct'||id==='afiliado_pct'||id==='sh_afiliado')el.value='0';
+    else if(id==='outros'||id==='promo_pct'||id==='cupom_pct'||id==='afiliado_pct'||id==='cupom_rs'||id==='mk_ads'||id==='sh_afiliado')el.value='0';
     else el.value='';
   });
   var camp=document.getElementById('sh_campanha');
@@ -2327,11 +2443,9 @@ window.addEventListener('DOMContentLoaded',function(){
 (function(){
   function ini(){
     var abertos={'card-veredito':1,'card-roas':1};
-    var recolher=['card-vendidos','card-mudancas','card-ads','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
+    var recolher=['card-meus-produtos','card-vendidos','card-mudancas','card-tabela','card-ads','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
     // cartao "Meus Produtos" (sem id): o primeiro .card da pagina
-    var primeiro=document.querySelector('.container > .card');
     var lista=[];
-    if(primeiro&&!primeiro.id){primeiro.id='card-meus-produtos';recolher.unshift('card-meus-produtos');}
     recolher.forEach(function(id){
       var c=document.getElementById(id);if(!c)return;
       var t=c.querySelector(':scope > .card-title');if(!t)return;
@@ -2347,14 +2461,13 @@ window.addEventListener('DOMContentLoaded',function(){
     // duas colunas: entradas (esq.) e resultados (dir.)
     (function(){
       var cont=document.querySelector('.container');if(!cont||document.getElementById('layout-2col'))return;
-      var pc=document.querySelector('.container > .card:not([id])');if(pc)pc.id='card-produto-custos';
-      var lay=document.createElement('div');lay.id='layout-2col';lay.className='layout';
+            var lay=document.createElement('div');lay.id='layout-2col';lay.className='layout';
       var esq=document.createElement('div');esq.className='col-esq';
       var dir=document.createElement('div');dir.className='col-dir';
       lay.appendChild(esq);lay.appendChild(dir);
-      var ancora=document.getElementById('card-meus-produtos');
+      var ancora=document.getElementById('card-produto-custos');
       cont.insertBefore(lay,ancora);
-      ['card-meus-produtos','card-vendidos','card-mudancas','card-ads','card-produto-custos','card-promo'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
+      ['card-produto-custos','card-regras','card-promo','card-meus-produtos','card-vendidos','card-mudancas','card-tabela','card-ads'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
       ['resultado-principal','metricas','card-veredito','card-roas','btn-cen','cenarios','card-comparativo-plats','card-comparativo-ml','card-kits','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
     })();
     // recolher blocos longos dentro de Produto e Custos (dimensoes e tabelas de taxa)
@@ -2365,8 +2478,6 @@ window.addEventListener('DOMContentLoaded',function(){
         var sm=document.createElement('summary');sm.textContent=titulo;
         el.parentNode.insertBefore(d,el);d.appendChild(sm);d.appendChild(el);
       }
-      var dim=document.getElementById('dim_c');
-      if(dim){var bloco=dim.closest('div[style*="border-top"]');envolver(bloco,'📐 Dimensões da embalagem (toque para ver ou editar)');if(bloco){bloco.style.borderTop='0';bloco.style.paddingTop='0';}}
       var ci=document.querySelector('#com-sh .com-info');envolver(ci,'📋 Ver tabela de comissão da Shopee');
     })();
     // botao para ver a conta linha a linha (cenarios)
