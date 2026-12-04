@@ -2120,34 +2120,30 @@ async function buscarFreteRealML(){
   var sku=(skuEl.value||'').trim();
   var status=document.getElementById('frete-real-status');
   var btn=document.getElementById('btn-frete-real');
+  var debugEl=document.getElementById('frete-real-debug');
+  if(debugEl){debugEl.style.display='none';debugEl.textContent='';}
   if(!sku){status.style.color='#f59e0b';status.textContent='⚠️ Digite o SKU e clique em "Buscar custo" primeiro.';skuEl.focus();return;}
-  status.style.color='#6b7280';status.textContent='⏳ Buscando anúncio e frete real no Mercado Livre...';
+  status.style.color='#6b7280';status.textContent='⏳ Buscando as vendas reais deste SKU (últimos 90 dias)...';
   btn.disabled=true;btn.style.opacity='.6';
   try{
-    var res=await fetch(APPS_SCRIPT_URL+'?action=frete_real&sku='+encodeURIComponent(sku));
-    var text=await res.text();
-    var data;
-    try{data=JSON.parse(text);}catch(e){status.style.color='#ef4444';status.textContent='⛔ Resposta inválida do Apps Script. (Essa função ainda não foi adicionada — avise o Beto/ChatGPT-assistente para colar o código novo.)';btn.disabled=false;btn.style.opacity='1';return;}
-    var debugEl=document.getElementById('frete-real-debug');
-    if(data.erro){
-      status.style.color='#ef4444';status.textContent='⛔ '+data.erro;
-      if(debugEl){debugEl.style.display='none';debugEl.textContent='';}
-    } else {
-      var custo=(data.custo_frete!=null)?data.custo_frete:data.cost;
-      var txt='✅ '+(data.item_id||'anúncio encontrado')+(data.titulo?(' — '+data.titulo):'')+(data.preco!=null?(' — preço atual: R$ '+parseFloat(data.preco).toFixed(2).replace('.',',')):'');
-      if(custo!=null){
-        txt+=' — <strong>frete real: R$ '+parseFloat(custo).toFixed(2).replace('.',',')+'</strong>';
-        if(debugEl){debugEl.style.display='none';debugEl.textContent='';}
-      } else {
-        txt+=' — não veio um valor de frete pronto. Print da caixa cinza abaixo pra eu ajustar:';
-        if(debugEl){debugEl.style.display='block';debugEl.textContent=JSON.stringify(data.frete_bruto!==undefined?data.frete_bruto:data,null,2);}
+    var r=await supaRpc('frete_sku_pin',{p_sku:sku});
+    if(r&&r.erro){status.style.color='#ef4444';status.textContent=r.erro==='bloqueado'?'🔒 Muitas tentativas de PIN. Aguarde 10 minutos.':'🔒 Precisa do PIN para ver o frete real.';}
+    else{
+      var it=(r&&r.itens)||[];
+      var m=function(v){return 'R$ '+Number(v).toFixed(2).replace('.',',');};
+      if(!it.length){status.style.color='#f59e0b';status.textContent='Esse SKU não vendeu nos últimos 90 dias, então não há frete real guardado.';}
+      else{
+        status.style.color='#d1d5db';
+        status.innerHTML=it.map(function(x){
+          var f=x.frete_medio!==null&&x.frete_medio!==undefined;
+          return '<div style="margin-top:4px;">✅ <strong>'+limparTxt(x.listing_id)+'</strong> · '+limparTxt(x.conta||'')+' — '+x.un+' un vendidas, preço médio '+m(x.preco_medio)
+            +(f?' — <strong>frete que você paga: '+m(x.frete_medio)+'</strong> <span style="color:#6b7280;">(de '+m(x.frete_min)+' a '+m(x.frete_max)+'; '+x.pct_com_frete+'% das vendas com frete)</span>':' — <strong>sem frete pago pelo vendedor</strong>')
+            +(x.logistica?' <span style="color:#6b7280;">· '+limparTxt(x.logistica)+'</span>':'')+'</div>';
+        }).join('');
       }
-      status.style.color='#22c55e';
-      status.innerHTML=txt;
-      console.log('frete_real bruto:',data);
     }
   }catch(e){
-    status.style.color='#ef4444';status.textContent='⛔ Falha de conexão com o Apps Script.';
+    status.style.color='#ef4444';status.textContent='⛔ Não consegui buscar. Tente de novo.';
   }
   btn.disabled=false;btn.style.opacity='1';
 }
