@@ -158,6 +158,7 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <button onclick="buscarCustoTiny()" id="btn-tiny" style="padding:9px 16px;border-radius:7px;border:none;background:#60a5fa;color:#04101f;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">🔎 Buscar custo</button>
 </div>
 <div id="tiny-status" style="font-size:11px;margin-top:5px;min-height:14px;"></div>
+<div id="hoje-box" style="display:none;margin-top:8px;"></div>
 </div>
 <div class="prod-bar">
 <div><label>Nome do produto</label><input type="text" id="prod_nome" placeholder="ex: Desempenadeira dentada 20cm" onchange="detectarCategoria()" /></div>
@@ -1617,7 +1618,7 @@ function calc(){
     document.getElementById('res-label').textContent='🎯 Preço para '+margDes+'% de margem ('+nomePlat+')';
     resPrecoEl.textContent=fmt(mkVitrine(precoSug));
     resPrecoEl.style.color='';
-    document.getElementById('res-detalhe').innerHTML='<strong style="color:'+(lucroAgora<0?'#ef4444':(margAgora>=margDes?'#22c55e':'#f59e0b'))+';">No preço que está digitado ('+fmt(precoM)+'): '+(lucroAgora>=0?'lucro ':'prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora)+'</strong><br>Preço '+fmt(precoM)+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br><span style="color:#9ca3af;">As caixas e o veredito abaixo usam o preço digitado.</span> <button onclick="var e=document.getElementById(\'preco_venda\');e.value=\'\';calc();" style="margin-left:4px;padding:3px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Limpar preço digitado</button>';
+    document.getElementById('res-detalhe').innerHTML='<strong style="color:'+(lucroAgora<0?'#ef4444':(margAgora>=margDes?'#22c55e':'#f59e0b'))+';">No preço que está digitado ('+fmt(precoM)+'): '+(lucroAgora>=0?'lucro ':'prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora)+'</strong><br>'+((mkDescPct()>0||mkNum('cupom_rs')>0)?'Cliente paga '+fmt(preco)+' (preço '+fmt(precoM)+' menos desconto e cupom)':'Preço '+fmt(precoM))+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br><span style="color:#9ca3af;">As caixas e o veredito abaixo usam o preço digitado.</span> <button onclick="var e=document.getElementById(\'preco_venda\');e.value=\'\';calc();" style="margin-left:4px;padding:3px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Limpar preço digitado</button>';
   } else {
     document.getElementById('res-label').textContent='💡 Preço sugerido — margem de '+margDes+'% ('+nomePlat+')';
     resPrecoEl.textContent=fmt(mkVitrine(precoSug));
@@ -2026,6 +2027,7 @@ function mostrarStatusML(msg){
 // INTEGRAÇÃO API TINY ERP (custo do produto)
 // ═══════════════════════════════════
 async function buscarCustoTiny(){
+  var hb0=document.getElementById('hoje-box');if(hb0)hb0.style.display='none';
   var skuEl=document.getElementById('tiny_sku');
   var sku=(skuEl.value||'').trim();
   var status=document.getElementById('tiny-status');
@@ -2073,6 +2075,7 @@ async function buscarCustoTiny(){
       calc();
       salvarUltimo();
       buscarAdsReal();
+      mostrarHoje(sku);
       status.style.color='#22c55e';
       status.textContent='✅ '+(data.nome||sku)+(data.tipo==='kit'?' (kit)':'')+' — custo: R$ '+data.custo.toFixed(2).replace('.',',')+medidasTxt+(data.dim_estimada?' · medida do kit estimada (confira)':'');
     }
@@ -2080,6 +2083,48 @@ async function buscarCustoTiny(){
     status.style.color='#ef4444';status.textContent='⛔ Falha de conexão com o banco de produtos.';
   }
   btn.disabled=false;btn.style.opacity='1';
+}
+
+
+// ── "Hoje": como esse SKU está vendendo agora (preço atual do anúncio, margem real e ads) ──
+var hojeCache={t:0,itens:null};
+async function mostrarHoje(sku){
+  var box=document.getElementById('hoje-box'); if(!box) return;
+  box.style.display='none';
+  try{
+    if(!hojeCache.itens||Date.now()-hojeCache.t>300000){
+      var r=await supaRpc('ads_decisoes_pin',{});
+      if(!r||r.erro) return;
+      hojeCache={t:Date.now(),itens:r.itens||[]};
+    }
+    var S=String(sku||'').toUpperCase();
+    var l=hojeCache.itens.filter(function(x){return String(x.sku||'').toUpperCase()===S;}).sort(function(a,b){return (Number(b.rec)||0)-(Number(a.rec)||0);}).slice(0,4);
+    if(!l.length) return;
+    var sug=ultimoPrecoCalc>0?ultimoPrecoCalc:0;
+    var h='<div style="background:#0b0e14;border:1px solid #1e2533;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.6;color:#d1d5db;">'
+      +'<div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">📌 Hoje, nos seus anúncios (últimos 30 dias)</div>';
+    l.forEach(function(x){
+      var rec=Number(x.rec)||0, un=Number(x.un)||0, g=Number(x.gasto)||0, mg=(x.mg===null||x.mg===undefined)?null:Number(x.mg)*100;
+      var apos=(mg!==null&&rec>0)?mg-g/rec*100:mg;
+      var v=apos===null?null:veredito(apos);
+      var preco=Number(x.preco)||0;
+      h+='<div style="padding:6px 0;border-top:1px solid #1a1f2e;">'
+        +'<strong style="color:#e5e7eb;">'+limparTxt(x.conta||'')+'</strong> <span style="color:#6b7280;">'+limparTxt(x.listing_id||'')+'</span><br>'
+        +'Vende a <strong>'+fmt(preco)+'</strong>'
+        +(un>0?' · '+un+' un':' · sem venda')
+        +(mg!==null&&un>0?' · sobra <strong style="color:'+v.cor+';">'+apos.toFixed(1)+'%</strong>'+(g>0?' <span style="color:#6b7280;">(antes do ads '+mg.toFixed(1)+'%)</span>':''):(x.sem_custo?' · <span style="color:#f59e0b;">sem custo cadastrado</span>':''))
+        +(g>0?' · ads '+fmt(g):'')
+        +(x.campanha?' · <span style="color:#9ca3af;">'+limparTxt(x.campanha)+(x.campanha_status==='paused'?' (pausada)':'')+'</span>':' · <span style="color:#9ca3af;">sem campanha</span>')
+        +(v&&un>0?'<br><span style="color:'+v.cor+';font-weight:700;font-size:11px;">'+v.txt+'</span>':'')
+        +'</div>';
+    });
+    if(sug>0&&Number(l[0].preco)>0){
+      var d=sug-Number(l[0].preco);
+      h+='<div style="padding-top:6px;border-top:1px solid #1a1f2e;color:#9ca3af;">A calculadora sugere <strong style="color:#e5e7eb;">'+fmt(sug)+'</strong> para a margem de '+(document.getElementById('margem').value||30)+'% ('+(Math.abs(d)<0.5?'perto do preço de hoje':(d>0?'<span style="color:#f59e0b;">'+fmt(d)+' acima do preço de hoje</span>':'<span style="color:#22c55e;">'+fmt(-d)+' abaixo do preço de hoje</span>'))+').</div>';
+    }
+    box.innerHTML=h+'</div>';
+    box.style.display='block';
+  }catch(e){}
 }
 
 // chama uma função do Supabase com PIN (pede o PIN se faltar ou estiver errado)
