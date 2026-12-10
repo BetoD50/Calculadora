@@ -1439,7 +1439,7 @@ function getFreteBase(preco,platOverride){
     let base=140;
     for(const f of SH_FRETE)if(p<=f.max){base=f.c;break;}
     const subsidio=preco>=200?40:preco>=80?30:20;
-    const seucusto=Math.max(0,base-subsidio);
+    const seucusto=0; /* Shopee: vendedor não paga frete (a Shopee subsidia e o comprador paga o excedente) - confirmado em extratos reais */
     const info=document.getElementById('sh-frete-info');
     if(info) info.innerHTML='Frete real estimado: <strong>'+fmt(base)+'</strong> &nbsp;|&nbsp; Shopee cobre: <strong>'+fmt(subsidio)+'</strong> &nbsp;|&nbsp; <strong style="color:'+(seucusto===0?'#22c55e':'#f59e0b')+'">Você paga: '+fmt(seucusto)+(seucusto===0?' ✅ coberto':'')+'</strong>';
     return{f1:seucusto,f2:0};
