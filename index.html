@@ -396,6 +396,7 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 </div>
 
 <div class="resultado-principal" id="resultado-principal">
+<div id="aviso-mk" style="display:none;margin-bottom:8px;padding:7px 10px;border-radius:7px;background:rgba(245,158,11,.12);border:1px solid #f59e0b;color:#fbbf24;font-size:12px;font-weight:600;line-height:1.4;"></div>
 <div class="res-label" id="res-label">💡 Preço sugerido — margem de 30%</div>
 <div class="res-preco" id="res-preco">—</div>
 <div class="res-detalhe" id="res-detalhe"></div>
@@ -1604,6 +1605,17 @@ function calc(){
   const com=getComissao(preco);
   const imp=preco*(impPct/100);
   ultimoPrecoCalc=mkVitrine(preco);
+  (function(){
+    var av=document.getElementById('aviso-mk'); if(!av) return;
+    var l=[];
+    if(mkNum('promo_pct')>0) l.push('desconto '+mkNum('promo_pct')+'%');
+    if(mkNum('cupom_pct')>0) l.push('cupom '+mkNum('cupom_pct')+'%');
+    if(mkNum('cupom_rs')>0) l.push('cupom '+fmt(mkNum('cupom_rs')));
+    if(mkAds()>0) l.push('ads '+mkAds()+'%');
+    if(plat!=='sh'&&mkNum('afiliado_pct')>0) l.push('afiliado '+mkNum('afiliado_pct')+'%');
+    if(l.length){av.style.display='block';av.innerHTML='⚠️ Ligado nas regras de marketing: '+l.join(', ')+'. Isso muda o preço mostrado. Para ver o preço puro, zere esses campos em "Regras da plataforma".';}
+    else av.style.display='none';
+  })();
   atualizarVeredito(custoBase,impPct,preco);
   rp.classList.add('visible');
   document.getElementById('card-promo').style.display='block';
@@ -2476,7 +2488,12 @@ function renderProdutos(){
 function iniciarPersistencia(){
   renderProdutos();
   var ultimo=lsGet(LS_ULTIMO,null);
-  if(ultimo)aplicarEstado(ultimo);
+  if(ultimo){
+    /* desconto, cupom, afiliado, ads, embalagem e campanha nunca voltam sozinhos: comecam zerados, para nao inflar o preco sem voce perceber */
+    ['outros','promo_pct','cupom_pct','afiliado_pct','cupom_rs','mk_ads','sh_afiliado'].forEach(function(k){ultimo[k]='0';});
+    ultimo.sh_campanha=false;
+    aplicarEstado(ultimo);
+  }
   var pv0=document.getElementById('preco_venda'); if(pv0) pv0.value='';
   document.addEventListener('input',salvarUltimo);
   document.addEventListener('change',salvarUltimo);
