@@ -558,7 +558,7 @@ const ML_AJUSTE=[0,0.30,0.45,0.60,0.70,0.60,0.65,0.80];
 const ML_AJUSTE_ATE_KG=3;
 ML_FRETE.forEach(function(f){ if(f.max<=ML_AJUSTE_ATE_KG) f.v=f.v.map(function(x,c){return Math.round((x+ML_AJUSTE[c])*100)/100;}); });
 const ML_FAIXAS=[18.99,48.99,78.99,99.99,119.99,149.99,199.99,Infinity];
-const SH_DEVOL=0.49;
+const SH_DEVOL=0; /* tabela oficial Shopee CNPJ: so comissao + taxa fixa, sem R$0,49 de devolucao */
 const SH_COM=[{max:7.99,pct:0.50,fixo:0},{max:79.99,pct:0.20,fixo:4.5},{max:99.99,pct:0.14,fixo:16},{max:199.99,pct:0.14,fixo:20},{max:Infinity,pct:0.14,fixo:26}];
 const SH_FRETE=[{max:0.3,c:14},{max:0.5,c:17},{max:1,c:22},{max:2,c:28},{max:3,c:35},{max:5,c:45},{max:7,c:55},{max:10,c:65},{max:15,c:80},{max:20,c:95},{max:30,c:115},{max:Infinity,c:140}];
 const TIK_COM=[{max:50,pct:0.10,fixo:4},{max:Infinity,pct:0.06,fixo:6}];
@@ -1387,7 +1387,7 @@ function getComissaoBase(preco,platOverride){
         var afPct=(afEl?parseFloat(afEl.value):0)||0;
         var afVal=preco*(afPct/100)*1.14;
         var total=preco*(f.pct+extra)+f.fixo+SH_DEVOL+afVal;
-        var lbl=(f.pct*100).toFixed(0)+'%'+(extra>0?' + 2,5% campanha':'')+(f.fixo>0?' + R$'+f.fixo:'')+' + R$0,49 devolução'+(afPct>0?' + afiliado '+(afPct*1.14).toFixed(1).replace('.',',')+'%':'');
+        var lbl=(f.pct*100).toFixed(0)+'%'+(extra>0?' + 2,5% campanha':'')+(f.fixo>0?' + R$'+f.fixo:'')+(SH_DEVOL>0?' + R$0,49 devolução':'')+(afPct>0?' + afiliado '+(afPct*1.14).toFixed(1).replace('.',',')+'%':'');
         return{val:total,label:lbl};
       }
     }
@@ -1439,7 +1439,7 @@ function getFreteBase(preco,platOverride){
     let base=140;
     for(const f of SH_FRETE)if(p<=f.max){base=f.c;break;}
     const subsidio=preco>=200?40:preco>=80?30:20;
-    const seucusto=0; /* Shopee: vendedor não paga frete (a Shopee subsidia e o comprador paga o excedente) - confirmado em extratos reais */
+    const seucusto=0; /* Shopee: o frete já está incluído na comissão (20% + R$4,50 etc.), então o vendedor não paga frete à parte */
     const info=document.getElementById('sh-frete-info');
     if(info) info.innerHTML='Frete real estimado: <strong>'+fmt(base)+'</strong> &nbsp;|&nbsp; Shopee cobre: <strong>'+fmt(subsidio)+'</strong> &nbsp;|&nbsp; <strong style="color:'+(seucusto===0?'#22c55e':'#f59e0b')+'">Você paga: '+fmt(seucusto)+(seucusto===0?' ✅ coberto':'')+'</strong>';
     return{f1:seucusto,f2:0};
@@ -1593,7 +1593,7 @@ function calc(){
   if(custo<=0){var cv=document.getElementById('card-veredito');if(cv)cv.style.display='none';rp.classList.remove('visible');met.style.display='none';cen.style.display='none';ci.style.display='none';if(compCard)compCard.style.display='none';if(compPlatsCard)compPlatsCard.style.display='none';simularKits();return;}
   function calcPrecoSug(custoBase,mrg){
     let p=custoBase/Math.max(0.01,1-impPct/100-mrg/100);
-    for(let i=0;i<25;i++){const com=getComissao(p);const frete=getFrete(p);const pNovo=custoBase+com.val+p*(impPct/100)+frete.f1+p*(mrg/100);if(Math.abs(pNovo-p)<0.01)break;p=pNovo;}
+    for(let i=0;i<60;i++){const com=getComissao(p);const frete=getFrete(p);const pNovo=custoBase+com.val+p*(impPct/100)+frete.f1+p*(mrg/100);if(Math.abs(pNovo-p)<0.0001)break;p=pNovo;}
     return p;
   }
   const custoBase=custo+outros;
@@ -2060,24 +2060,30 @@ async function buscarCustoTiny(){
       document.getElementById('custo').value=data.custo.toFixed(2);
       var nomeEl=document.getElementById('prod_nome');
       if(data.nome){ nomeEl.value=data.nome; detectarCategoria(); }
-      var medidasTxt='';
+      var medidasTxt='', faltaMedida='';
+      /* sempre limpa antes: se o produto não tem peso/medidas no cadastro, não pode herdar os do produto anterior */
+      document.getElementById('peso_global').value='';
+      document.getElementById('dim_c').value='';
+      document.getElementById('dim_l').value='';
+      document.getElementById('dim_a').value='';
       if(data.peso>0){
         document.getElementById('peso_global').value=data.peso;
         medidasTxt+=' · peso: '+data.peso+'kg';
-      }
+      } else { faltaMedida+=' peso'; }
       if(data.comprimento>0&&data.largura>0&&data.altura>0){
         document.getElementById('dim_c').value=data.comprimento;
         document.getElementById('dim_l').value=data.largura;
         document.getElementById('dim_a').value=data.altura;
         medidasTxt+=' · '+data.comprimento+'x'+data.largura+'x'+data.altura+'cm';
-      }
+      } else { faltaMedida+=(faltaMedida?' e':'')+' medidas'; }
       sincronizarPeso();
       calc();
       salvarUltimo();
       buscarAdsReal();
       mostrarHoje(sku);
       status.style.color='#22c55e';
-      status.textContent='✅ '+(data.nome||sku)+(data.tipo==='kit'?' (kit)':'')+' — custo: R$ '+data.custo.toFixed(2).replace('.',',')+medidasTxt+(data.dim_estimada?' · medida do kit estimada (confira)':'');
+      status.textContent='✅ '+(data.nome||sku)+(data.tipo==='kit'?' (kit)':'')+' — custo: R$ '+data.custo.toFixed(2).replace('.',',')+medidasTxt+(data.dim_estimada?' · medida do kit estimada (confira)':'')+(faltaMedida?' · ⚠️ SEM'+faltaMedida+' no cadastro: preencha e clique em "💾 Salvar" (o frete depende disso)':'');
+      if(faltaMedida) status.style.color='#f59e0b';
     }
   }catch(e){
     status.style.color='#ef4444';status.textContent='⛔ Falha de conexão com o banco de produtos.';
