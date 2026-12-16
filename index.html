@@ -1646,6 +1646,10 @@ function calc(){
     var V=precoM>0?precoM:precoSug, R=preco, ex=mkExtraPct(plat), partes=[];
     if(V-R>0.005) partes.push('🏷️ Preço sem desconto: <strong>'+fmt(V)+'</strong>. Com o desconto e o cupom o cliente paga <strong>'+fmt(R)+'</strong> e você fica com lucro de <strong>'+fmt(lucroAgora)+'</strong> ('+pct(margAgora)+' de margem).');
     if(ex>0) partes.push('📣 Ads e afiliado levam '+(ex*100).toFixed(1).replace('.',',')+'% do preço ('+fmt(R*ex)+' por venda); já estão na conta.');
+    if(mkNumRaw('promo_pct')>0||mkNumRaw('cupom_pct')>0||mkNumRaw('cupom_rs')>0||mkNumRaw('mk_ads')>0||(plat!=='sh'&&mkNumRaw('afiliado_pct')>0)){
+      var g=function(i){var e=document.getElementById(i);return e?e.textContent:'';};
+      partes.push('🏷️ <strong>Com desconto/marketing:</strong> cliente paga <strong>'+g('p-preco-desc')+'</strong> · lucro <strong>'+g('pv-lucro')+'</strong> · margem <strong>'+g('pv-margem')+'</strong> <span style="color:#9ca3af;">(o preço normal continua '+fmt(precoM>0?precoM:precoSug)+')</span>');
+    }
     vv.innerHTML=partes.join('<br>');
   })();
   met.style.display='grid';
