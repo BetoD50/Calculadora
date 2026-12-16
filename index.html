@@ -241,7 +241,7 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <div><label>Cupom (%)</label><input type="number" id="cupom_pct" value="0" step="0.5" min="0" max="50" oninput="calc()" /></div>
 <div><label>Cupom (R$)</label><input type="number" id="cupom_rs" value="0" step="0.5" min="0" oninput="calc()" /></div>
 </div>
-<div id="mk-nota" style="font-size:10px;color:#6b7280;margin-top:7px;line-height:1.5;">Ads e afiliado saem de dentro do preço. Desconto e cupom baixam o que o cliente paga, então o preço de vitrine sobe para a margem continuar a mesma. Tudo zerado = conta normal.</div>
+<div id="mk-nota" style="font-size:10px;color:#6b7280;margin-top:7px;line-height:1.5;">Ads e afiliado saem de dentro do preço. Desconto e cupom baixam o que o cliente paga, e o preço sem desconto continua o mesmo: embaixo você vê quanto o cliente paga e quanto sobra de lucro e margem. Tudo zerado = conta normal.</div>
 <div id="mk-nota-sh" style="display:none;font-size:10px;color:#6b7280;margin-top:4px;">Na Shopee o afiliado é escolhido acima, em "Afiliado da Shopee".</div>
 </div>
 </div>
@@ -1592,19 +1592,19 @@ function calc(){
   const compCard=document.getElementById('card-comparativo-ml');
   const compPlatsCard=document.getElementById('card-comparativo-plats');
   if(custo<=0){var cv=document.getElementById('card-veredito');if(cv)cv.style.display='none';rp.classList.remove('visible');met.style.display='none';cen.style.display='none';ci.style.display='none';if(compCard)compCard.style.display='none';if(compPlatsCard)compPlatsCard.style.display='none';simularKits();return;}
-  function calcPrecoSug(custoBase,mrg){
+  function calcPrecoSug(custoBase,mrg,comAds){
     let p=custoBase/Math.max(0.01,1-impPct/100-mrg/100);
-    for(let i=0;i<60;i++){const com=getComissao(p);const frete=getFrete(p);const pNovo=custoBase+com.val+p*(impPct/100)+frete.f1+p*(mrg/100);if(Math.abs(pNovo-p)<0.0001)break;p=pNovo;}
+    for(let i=0;i<60;i++){const com=comAds?getComissao(p):getComissaoBase(p);const frete=getFrete(p);const pNovo=custoBase+com.val+p*(impPct/100)+frete.f1+p*(mrg/100);if(Math.abs(pNovo-p)<0.0001)break;p=pNovo;}
     return p;
   }
   const custoBase=custo+outros;
-  const precoSug=calcPrecoSug(custoBase,margDes);
-  const precoBE=calcPrecoSug(custoBase,0);
-  const preco=precoM>0?mkReal(precoM):precoSug;
+  const precoSug=calcPrecoSug(custoBase,margDes,false); /* preço de referência: Ads, afiliado, desconto e cupom NÃO sobem o preço; eles só reduzem a margem mostrada */
+  const precoBE=calcPrecoSug(custoBase,0,true);
+  const preco=precoM>0?mkReal(precoM):mkReal(precoSug); /* preço que o cliente paga (já com desconto/cupom); o preço de referência nunca é alterado */
   const frete=getFrete(preco);
   const com=getComissao(preco);
   const imp=preco*(impPct/100);
-  ultimoPrecoCalc=mkVitrine(preco);
+  ultimoPrecoCalc=precoM>0?precoM:precoSug;
   (function(){
     var av=document.getElementById('aviso-mk'); if(!av) return;
     var l=[];
@@ -1613,7 +1613,7 @@ function calc(){
     if(mkNum('cupom_rs')>0) l.push('cupom '+fmt(mkNum('cupom_rs')));
     if(mkAds()>0) l.push('ads '+mkAds()+'%');
     if(plat!=='sh'&&mkNum('afiliado_pct')>0) l.push('afiliado '+mkNum('afiliado_pct')+'%');
-    if(l.length){av.style.display='block';av.innerHTML='⚠️ Ligado nas regras de marketing: '+l.join(', ')+'. Isso muda o preço mostrado. Para ver o preço puro, zere esses campos em "Regras da plataforma".';}
+    if(l.length){av.style.display='block';av.innerHTML='⚠️ Ligado nas regras de marketing: '+l.join(', ')+'. O preço sem desconto não muda; só o lucro e a margem mostrados caem.';}
     else av.style.display='none';
   })();
   atualizarVeredito(custoBase,impPct,preco);
@@ -1628,19 +1628,19 @@ function calc(){
   if(precoM>0){
     // modo "preço → lucro": o destaque é sempre o preço para a margem desejada; embaixo, o resultado no preço digitado
     document.getElementById('res-label').textContent='🎯 Preço para '+margDes+'% de margem ('+nomePlat+')';
-    resPrecoEl.textContent=fmt(mkVitrine(precoSug));
+    resPrecoEl.textContent=fmt(precoSug);
     resPrecoEl.style.color='';
     document.getElementById('res-detalhe').innerHTML='<strong style="color:'+(lucroAgora<0?'#ef4444':(margAgora>=margDes?'#22c55e':'#f59e0b'))+';">No preço que está digitado ('+fmt(precoM)+'): '+(lucroAgora>=0?'lucro ':'prejuízo ')+fmt(Math.abs(lucroAgora))+' · '+pct(margAgora)+'</strong><br>'+((mkDescPct()>0||mkNum('cupom_rs')>0)?'Cliente paga '+fmt(preco)+' (preço '+fmt(precoM)+' menos desconto e cupom)':'Preço '+fmt(precoM))+' − Custo '+fmt(custo)+(outros>0?' − Outros '+fmt(outros):'')+' − Frete '+fmt(frete.f1)+' − Imposto '+impPct+'% '+fmt(imp)+' − Comissão '+fmt(com.val)+' = <strong>'+fmt(lucroAgora)+'</strong> · ROI '+pct(roiAgora)+'<br><span style="color:#9ca3af;">As caixas e o veredito abaixo usam o preço digitado.</span> <button onclick="var e=document.getElementById(\'preco_venda\');e.value=\'\';calc();" style="margin-left:4px;padding:3px 9px;border-radius:6px;border:1px solid #374151;background:transparent;color:#60a5fa;font-size:11px;font-weight:700;cursor:pointer;">Limpar preço digitado</button>';
   } else {
     document.getElementById('res-label').textContent='💡 Preço sugerido — margem de '+margDes+'% ('+nomePlat+')';
-    resPrecoEl.textContent=fmt(mkVitrine(precoSug));
+    resPrecoEl.textContent=fmt(precoSug);
     resPrecoEl.style.color='';
-    document.getElementById('res-detalhe').innerHTML='Custo: '+fmt(custo)+(outros>0?' | Outros: '+fmt(outros):'')+' | Frete: '+fmt(frete.f1)+' | Imposto '+impPct+'%: '+fmt(imp)+' | Comissão: '+fmt(com.val)+' | Lucro: <strong>'+fmt(lucroAgora)+'</strong>';
+    document.getElementById('res-detalhe').innerHTML=((mkDescPct()>0||mkNum('cupom_rs')>0)?'<strong style="color:#fde68a;">Com desconto/cupom (cliente paga '+fmt(preco)+'):</strong><br>':'')+'Custo: '+fmt(custo)+(outros>0?' | Outros: '+fmt(outros):'')+' | Frete: '+fmt(frete.f1)+' | Imposto '+impPct+'%: '+fmt(imp)+' | Comissão: '+fmt(com.val)+' | Lucro: <strong>'+fmt(lucroAgora)+'</strong>';
   }
   (function(){
     var vv=document.getElementById('res-vitrine'); if(!vv) return;
-    var V=mkVitrine(precoM>0?preco:precoSug), R=precoM>0?preco:precoSug, ex=mkExtraPct(plat), partes=[];
-    if(V-R>0.005) partes.push('🏷️ Anuncie por <strong>'+fmt(V)+'</strong>: depois do desconto e do cupom o cliente paga <strong>'+fmt(R)+'</strong>.');
+    var V=precoM>0?precoM:precoSug, R=preco, ex=mkExtraPct(plat), partes=[];
+    if(V-R>0.005) partes.push('🏷️ Preço sem desconto: <strong>'+fmt(V)+'</strong>. Com o desconto e o cupom o cliente paga <strong>'+fmt(R)+'</strong> e você fica com lucro de <strong>'+fmt(lucroAgora)+'</strong> ('+pct(margAgora)+' de margem).');
     if(ex>0) partes.push('📣 Ads e afiliado levam '+(ex*100).toFixed(1).replace('.',',')+'% do preço ('+fmt(R*ex)+' por venda); já estão na conta.');
     vv.innerHTML=partes.join('<br>');
   })();
@@ -1764,7 +1764,7 @@ function atualizarComparativoPlataformas(custoBase,impPct,margDes,precoM){
 // FIXA (não lê o campo da tela) — serve pra comparar Clássico x Premium ao
 // mesmo tempo, sem depender de qual dos dois está "ativo" no momento.
 function calcPrecoComPct(custoBase,impPct,mrg,pctComissao){
-  pctComissao+=mkExtraPct('ml');
+  const pctAds=mkExtraPct('ml'); /* Ads/afiliado não sobem o preço; só entram no lucro */
   let p=custoBase/Math.max(0.01,1-impPct/100-mrg/100-pctComissao);
   for(let i=0;i<25;i++){
     const comVal=p*pctComissao;
@@ -1774,7 +1774,7 @@ function calcPrecoComPct(custoBase,impPct,mrg,pctComissao){
     p=pNovo;
   }
   const freteFinal=getFrete(p);
-  const comFinal=p*pctComissao;
+  const comFinal=p*(pctComissao+pctAds);
   const imp=p*(impPct/100);
   const lucro=p-custoBase-freteFinal.f1-imp-comFinal;
   return{preco:p,frete:freteFinal.f1,comissao:comFinal,imposto:imp,lucro:lucro,margem:p>0?(lucro/p)*100:0};
