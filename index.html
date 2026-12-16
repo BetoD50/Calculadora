@@ -241,7 +241,7 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 <div><label>Cupom (%)</label><input type="number" id="cupom_pct" value="0" step="0.5" min="0" max="50" oninput="calc()" /></div>
 <div><label>Cupom (R$)</label><input type="number" id="cupom_rs" value="0" step="0.5" min="0" oninput="calc()" /></div>
 </div>
-<div id="mk-nota" style="font-size:10px;color:#6b7280;margin-top:7px;line-height:1.5;">Ads e afiliado saem de dentro do preço. Desconto e cupom baixam o que o cliente paga, e o preço sem desconto continua o mesmo: embaixo você vê quanto o cliente paga e quanto sobra de lucro e margem. Tudo zerado = conta normal.</div>
+<div id="mk-nota" style="font-size:10px;color:#6b7280;margin-top:7px;line-height:1.5;">Ads e afiliado saem de dentro do preço. Estes campos não mexem no preço nem na margem lá em cima. Eles só aparecem nos cards de Promoção e de ROAS, mais abaixo. Tudo zerado = conta normal.</div>
 <div id="mk-nota-sh" style="display:none;font-size:10px;color:#6b7280;margin-top:4px;">Na Shopee o afiliado é escolhido acima, em "Afiliado da Shopee".</div>
 </div>
 </div>
@@ -567,9 +567,12 @@ let plat='ml';
 let classicoBase=12, premiumBase=17;
 let ultimoPrecoCalc=0;
 // ── Custo de marketing que entra no preço: Ads e afiliado (% do preço), desconto e cupom (do preço de vitrine) ──
-function mkNum(id){var e=document.getElementById(id);return Math.max(0,parseFloat(String(e?e.value:'').replace(',','.'))||0);}
+var mkOff=true; /* true = preço, lucro e margem principais ignoram Desconto, Cupom, Ads e Afiliado. Só os cards de Promoção/ROAS ligam isso. */
+var MK_IDS={mk_ads:1,afiliado_pct:1,promo_pct:1,cupom_pct:1,cupom_rs:1};
+function mkNumRaw(id){var e=document.getElementById(id);return Math.max(0,parseFloat(String(e?e.value:'').replace(',','.'))||0);}
+function mkNum(id){if(mkOff&&MK_IDS[id])return 0;return mkNumRaw(id);}
 function mkAds(){return mkNum('mk_ads');}
-function mkRoasLabel(){var e=document.getElementById('mk-roas');if(!e)return;var a=mkAds();e.textContent=a>0?('ROAS '+(100/a).toFixed(1)):'ROAS —';}
+function mkRoasLabel(){var e=document.getElementById('mk-roas');if(!e)return;var a=mkNumRaw('mk_ads');e.textContent=a>0?('ROAS '+(100/a).toFixed(1)):'ROAS —';}
 function mkExtraPct(plt){return (mkAds()+((plt||plat)==='sh'?0:mkNum('afiliado_pct')))/100;}
 function mkDescPct(){return Math.min(0.9,(mkNum('promo_pct')+mkNum('cupom_pct'))/100);}
 function mkVitrine(R){return (R+mkNum('cupom_rs'))/(1-mkDescPct());}
@@ -1103,7 +1106,8 @@ function atualizarPainelPromo(precoBase,promoPct,cupomAtual,afil,cb,impPct,preco
   document.getElementById('pp-tabela').innerHTML=h;
 }
 
-function calcPromo(){
+function calcPromo(){var o=mkOff;mkOff=false;try{calcPromoInner();}finally{mkOff=o;}}
+function calcPromoInner(){
   const precoBase=ultimoPrecoCalc||0;
   if(precoBase<=0) return;
   const promoPct=parseFloat(document.getElementById('promo_pct').value)||0;
@@ -1606,7 +1610,7 @@ function calc(){
   const imp=preco*(impPct/100);
   ultimoPrecoCalc=precoM>0?precoM:precoSug;
   (function(){
-    var av=document.getElementById('aviso-mk'); if(!av) return;
+    var av=document.getElementById('aviso-mk'); if(!av) return; av.style.display='none'; return;
     var l=[];
     if(mkNum('promo_pct')>0) l.push('desconto '+mkNum('promo_pct')+'%');
     if(mkNum('cupom_pct')>0) l.push('cupom '+mkNum('cupom_pct')+'%');
