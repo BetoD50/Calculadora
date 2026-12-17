@@ -524,47 +524,45 @@ Exporte no UpSeller e escolha os arquivos (pode mandar só um deles):<br>
 
 <script>
 const ML_FRETE=[
-{max:0.3,v:[5.65,6.55,7.75,12.35,14.35,16.45,18.45,20.95]},
-{max:0.5,v:[5.95,6.65,7.85,13.25,15.45,17.65,19.85,22.55]},
-{max:1,v:[6.05,6.75,7.95,13.85,16.15,18.45,20.75,23.65]},
-{max:1.5,v:[6.15,6.85,8.05,14.15,16.45,18.85,21.15,24.65]},
-{max:2,v:[6.25,6.95,8.15,14.45,16.85,19.25,21.65,24.65]},
-{max:3,v:[6.35,7.95,8.55,15.75,18.35,21.05,23.65,26.25]},
-{max:4,v:[6.45,8.15,8.95,17.05,19.85,22.65,25.55,28.35]},
-{max:5,v:[6.55,8.35,9.75,18.45,21.55,24.65,27.75,30.75]},
-{max:6,v:[6.65,8.55,9.95,25.45,28.55,32.65,35.75,39.75]},
-{max:7,v:[6.75,8.75,10.15,27.05,31.05,36.05,40.05,44.05]},
-{max:8,v:[6.85,8.95,10.35,28.85,33.65,38.45,43.25,48.05]},
-{max:9,v:[6.95,9.15,10.55,29.65,34.55,39.55,44.45,49.35]},
-{max:11,v:[7.05,9.55,10.95,41.25,48.05,54.95,61.75,68.65]},
-{max:13,v:[7.15,9.95,11.35,42.15,49.25,56.25,63.25,70.25]},
-{max:15,v:[7.25,10.15,11.55,45.05,52.45,59.95,67.45,74.95]},
-{max:17,v:[7.35,10.35,11.75,48.55,56.05,63.55,70.75,78.65]},
-{max:20,v:[7.45,10.55,11.95,54.75,63.85,72.95,82.05,91.15]},
-{max:25,v:[7.65,10.95,12.15,64.05,75.05,84.75,95.35,105.95]},
-{max:30,v:[7.75,11.15,12.35,65.95,75.45,85.55,96.25,106.95]},
-{max:40,v:[7.85,11.35,12.55,67.75,78.95,88.95,99.15,107.05]},
-{max:50,v:[7.95,11.55,12.75,70.25,81.05,92.05,102.55,110.75]},
-{max:60,v:[8.05,11.75,12.95,74.95,86.45,98.15,109.35,118.15]},
-{max:70,v:[8.15,11.95,13.15,80.25,92.95,105.05,117.15,126.55]},
-{max:80,v:[8.25,12.15,13.35,83.95,97.05,109.85,122.45,132.25]},
-{max:90,v:[8.35,12.35,13.55,93.25,107.45,122.05,136.05,146.95]},
-{max:100,v:[8.45,12.55,13.75,106.55,123.95,139.55,155.55,167.95]},
-{max:125,v:[8.55,12.75,13.95,119.25,138.05,156.05,173.95,187.95]},
-{max:150,v:[8.65,12.75,14.15,126.55,146.15,165.65,184.65,199.45]},
-{max:Infinity,v:[8.75,12.75,14.35,166.15,192.45,217.55,242.55,261.95]}
+{max:0.3,v:[5.65,6.85,8.15,12.95,14.95,16.95,19.05,21.65]},
+{max:0.5,v:[5.95,6.95,8.25,13.85,16.15,18.15,20.45,23.25]},
+{max:1,v:[6.05,7.15,8.45,14.45,16.85,19.05,21.35,24.45]},
+{max:1.5,v:[6.15,7.35,8.65,14.75,17.15,19.45,21.75,25.45]},
+{max:2,v:[6.25,7.45,8.75,15.05,17.65,19.85,22.25,25.55]},
+{max:3,v:[6.35,8.65,9.15,16.45,19.15,21.65,24.35,27.05]},
+{max:4,v:[6.45,8.75,9.75,17.85,20.75,23.35,26.35,29.25]},
+{max:5,v:[6.55,8.85,10.25,19.75,22.85,26.05,29.25,32.45]},
+{max:6,v:[6.65,8.95,10.35,25.95,29.15,33.35,36.45,40.85]},
+{max:7,v:[6.75,9.05,10.45,27.55,31.65,36.75,40.85,45.25]},
+{max:8,v:[6.85,9.25,10.55,29.45,34.35,39.25,44.15,49.35]},
+{max:9,v:[6.95,9.35,10.65,30.25,35.25,40.35,45.35,50.75]},
+{max:10,v:[7.05,9.45,10.85,38.25,45.05,51.95,58.75,65.85]},
+{max:11,v:[7.05,9.65,11.05,41.65,48.55,55.45,62.35,69.35]},
+{max:13,v:[7.15,10.05,11.45,42.55,49.75,56.85,63.85,70.95]},
+{max:15,v:[7.25,10.25,11.65,45.55,52.95,60.55,68.15,75.65]},
+{max:17,v:[7.35,10.45,11.85,48.95,56.55,64.05,71.35,79.35]},
+{max:20,v:[7.45,10.65,12.05,55.15,64.35,73.55,82.75,91.95]},
+{max:25,v:[7.65,11.05,12.25,64.55,75.75,85.45,96.25,106.85]},
+{max:30,v:[7.75,11.25,12.45,66.45,76.05,86.25,97.15,107.85]},
+{max:40,v:[7.85,11.45,12.65,68.35,79.65,89.75,100.05,107.95]},
+{max:50,v:[7.95,11.65,12.85,70.95,81.85,92.85,103.45,111.65]},
+{max:60,v:[8.05,11.85,13.05,75.55,87.25,99.05,110.25,119.05]},
+{max:70,v:[8.15,12.05,13.25,80.95,93.75,105.95,118.05,127.45]},
+{max:80,v:[8.25,12.25,13.45,84.65,97.95,110.75,123.35,133.15]},
+{max:90,v:[8.35,12.45,13.65,94.05,108.35,122.95,136.95,147.85]},
+{max:100,v:[8.45,12.65,13.85,107.45,124.85,140.45,156.45,168.85]},
+{max:125,v:[8.55,12.85,14.05,120.15,138.95,156.95,174.85,188.85]},
+{max:150,v:[8.65,12.85,14.25,127.45,147.05,166.55,185.55,200.35]},
+{max:Infinity,v:[8.75,12.85,14.45,167.05,193.35,218.45,243.45,262.85]}
 ];
-// O ML subiu o frete no fim de ago/2026. Para faixas leves (até 3 kg) sem vendas suas suficientes, soma a alta média observada por faixa de preço.
-const ML_AJUSTE=[0,0.30,0.45,0.60,0.70,0.60,0.65,0.80];
-const ML_AJUSTE_ATE_KG=3;
-ML_FRETE.forEach(function(f){ if(f.max<=ML_AJUSTE_ATE_KG) f.v=f.v.map(function(x,c){return Math.round((x+ML_AJUSTE[c])*100)/100;}); });
+// Fonte: tabela oficial do ML (ajuda 40538, 'Custos dos Envios' - MercadoLider, reputacao verde ou sem reputacao; ja inclui o desconto de reputacao). Conferida em 17/12/2026.
 const ML_FAIXAS=[18.99,48.99,78.99,99.99,119.99,149.99,199.99,Infinity];
 const SH_DEVOL=0; /* tabela oficial Shopee CNPJ: so comissao + taxa fixa, sem R$0,49 de devolucao */
 const SH_COM=[{max:7.99,pct:0.50,fixo:0},{max:79.99,pct:0.20,fixo:4.5},{max:99.99,pct:0.14,fixo:16},{max:199.99,pct:0.14,fixo:20},{max:Infinity,pct:0.14,fixo:26}];
 const SH_FRETE=[{max:0.3,c:14},{max:0.5,c:17},{max:1,c:22},{max:2,c:28},{max:3,c:35},{max:5,c:45},{max:7,c:55},{max:10,c:65},{max:15,c:80},{max:20,c:95},{max:30,c:115},{max:Infinity,c:140}];
 const TIK_COM=[{max:50,pct:0.10,fixo:4},{max:Infinity,pct:0.06,fixo:6}];
 let plat='ml';
-let classicoBase=12, premiumBase=17;
+let classicoBase=12, premiumBase=17, tipoAnuncioAtual='classico';
 let ultimoPrecoCalc=0;
 // ── Custo de marketing que entra no preço: Ads e afiliado (% do preço), desconto e cupom (do preço de vitrine) ──
 var mkOff=true; /* true = preço, lucro e margem principais ignoram Desconto, Cupom, Ads e Afiliado. Só os cards de Promoção/ROAS ligam isso. */
@@ -590,6 +588,7 @@ function sincronizarPeso(){
 }
 
 function setTipoAnuncio(tipo){
+  tipoAnuncioAtual=(tipo==='premium')?'premium':'classico';
   const btnC=document.getElementById('btn-classico');
   const btnP=document.getElementById('btn-premium');
   const campo=document.getElementById('ml-com-pct');
@@ -1319,8 +1318,9 @@ window.fetch=async function(url,opts){
 
 function freteAprendido(cobrado,col){
   if(!freteMemoria||!freteMemoria.celulas) return null;
-  let pi=ML_FRETE.findIndex(f=>cobrado<=f.max);
-  if(pi<0) pi=ML_FRETE.length-1;
+  const ML_FRETE_LEG=ML_FRETE.filter(f=>f.max!==10); /* a memoria aprendida usa a numeracao antiga (9 a 11 kg era uma faixa so) */
+  let pi=ML_FRETE_LEG.findIndex(f=>cobrado<=f.max);
+  if(pi<0) pi=ML_FRETE_LEG.length-1;
   const c=freteMemoria.celulas[col+'|'+pi];
   if(!c||c.m==null) return null;
   const nz=c.n-c.z;
@@ -1435,7 +1435,7 @@ function getFreteBase(preco,platOverride){
       }
       return{f1:ap.m,f2:f2};
     }
-    if(fonteEl) fonteEl.innerHTML='📊 estimativa pela tabela'+(cobrado<=ML_AJUSTE_ATE_KG?' (ajustada pela alta recente do ML)':' (sem ajuste: faixa pesada, confira o valor real)')+' — ainda sem vendas suas suficientes nessa faixa de preço e peso';
+    if(fonteEl) fonteEl.innerHTML='📊 tabela oficial do ML (conferida em 17/12/2026) — ainda sem vendas suas suficientes nessa faixa de preço e peso';
     return{f1:estimado,f2:mlFrete(cobrado,colPago)};
   }
   if(plt==='sh'){
@@ -1609,6 +1609,11 @@ function calc(){
   const com=getComissao(preco);
   const imp=preco*(impPct/100);
   ultimoPrecoCalc=precoM>0?precoM:precoSug;
+  if(plat==='ml'&&catIdSel&&_faixaFee>=0&&faixaPreco(ultimoPrecoCalc)!==_faixaFee&&_refetchFee<2){
+    _refetchFee++;
+    var _cid=catIdSel,_cn=catNomeSel;
+    setTimeout(function(){selecionarCategoria(_cid,_cn);},0);
+  }
   (function(){
     var av=document.getElementById('aviso-mk'); if(!av) return; av.style.display='none'; return;
     var l=[];
@@ -1899,14 +1904,14 @@ async function carregarCategorias(catId){
         var sel=document.createElement('div');
         sel.className='cat-item final';
         sel.innerHTML='<span>✅ Usar: <strong>'+data.name+'</strong></span>';
-        sel.onclick=function(){selecionarCategoria(data.id,data.name);};
+        sel.onclick=function(){_refetchFee=0;selecionarCategoria(data.id,data.name);};
         tree.appendChild(sel);
       } else {
         // Categoria folha — selecionar direto
         var div=document.createElement('div');
         div.className='cat-item final';
         div.innerHTML='<span>✅ Selecionar: <strong>'+data.name+'</strong></span>';
-        div.onclick=function(){selecionarCategoria(data.id,data.name);};
+        div.onclick=function(){_refetchFee=0;selecionarCategoria(data.id,data.name);};
         tree.appendChild(div);
       }
     }
@@ -1918,19 +1923,35 @@ async function carregarCategorias(catId){
 
 // Detecta a categoria do ML pelo nome do produto e já traz a comissão.
 let _catUltimoNome='';
+let _faixaFee=-1, _refetchFee=0;
+/* faixa de preço em que o ML pode mudar a tarifa de algumas categorias (R$150 a R$700) */
+function faixaPreco(p){return p<150?0:(p<=700?1:2);}
+/* volta ao padrão 12% / 17% e apaga a categoria: assim uma taxa de outro produto nunca fica "grudada" */
+function limparCategoria(aviso){
+  classicoBase=12; premiumBase=17; catNomeSel=''; catIdSel=''; _faixaFee=-1; _refetchFee=0;
+  var lblC=document.getElementById('lbl-classico'), lblP=document.getElementById('lbl-premium');
+  if(lblC) lblC.textContent='12%'; if(lblP) lblP.textContent='17%';
+  var infoEl=document.getElementById('com-info-ml');
+  if(infoEl) infoEl.textContent='Padrão: Clássico 12% · Premium 17% (a taxa real da categoria é lida do ML ao digitar o nome do produto).';
+  var sel=document.getElementById('cat-selecionada'); if(sel) sel.style.display='none';
+  var st=document.getElementById('cat-auto-status');
+  if(st){ st.style.color=(aviso&&aviso.indexOf('⏳')===0)?'#9ca3af':'#f59e0b'; st.textContent=aviso||''; }
+  if(typeof setTipoAnuncio==='function') setTipoAnuncio(tipoAnuncioAtual);
+}
 async function detectarCategoria(force){
   const st=document.getElementById('cat-auto-status'), op=document.getElementById('cat-auto-opcoes');
   if(!st) return;
   const nome=(document.getElementById('prod_nome').value||'').trim().slice(0,120);
-  if(nome.length<4){return;}
+  if(nome.length<4){limparCategoria('Digite o nome do produto (4+ letras) para ler a taxa no ML. Usando o padrão 12% / 17%.');return;}
   if(!force&&nome===_catUltimoNome) return;
   _catUltimoNome=nome;
+  limparCategoria('⏳ Lendo a taxa da categoria no ML...');
   st.style.color='#9ca3af'; st.textContent='⏳ Descobrindo a categoria de "'+nome+'"...';
   op.innerHTML='';
   try{
     const r=await fetch('https://api.mercadolibre.com/sites/MLB/domain_discovery/search?limit=4&q='+encodeURIComponent(nome));
     const lista=(await r.json()).filter(function(x){return x&&x.category_id;});
-    if(!lista.length){st.style.color='#f59e0b';st.textContent='⚠️ Não achei a categoria desse nome. Use "Escolher a categoria manualmente" ou ajuste a comissão.';return;}
+    if(!lista.length){limparCategoria('⚠️ Não achei a categoria desse nome. Usando o padrão 12% / 17%. Use "Escolher a categoria manualmente" ou ajuste a comissão.');return;}
     await escolherCategoriaAuto(lista[0]);
     lista.slice(1,4).forEach(function(c){
       const b=document.createElement('button');
@@ -1940,15 +1961,16 @@ async function detectarCategoria(force){
       op.appendChild(b);
     });
   }catch(e){
-    st.style.color='#f59e0b'; st.textContent='⚠️ Não consegui descobrir a categoria agora. Mantive a comissão atual.';
+    limparCategoria('⚠️ Não consegui falar com o ML agora. Usando o padrão 12% / 17% (não é a taxa lida da categoria).');
   }
 }
 async function escolherCategoriaAuto(c){
   const st=document.getElementById('cat-auto-status');
+  _refetchFee=0;
   const okFee=await selecionarCategoria(c.category_id,c.category_name);
   const info=document.getElementById('cat-selecionada');
-  if(!okFee){st.style.color='#f59e0b';st.textContent='⚠️ Achei a categoria "'+c.category_name+'", mas não consegui buscar a comissão dela agora. Confira o valor do campo "Comissão ML" antes de usar.';return;}
-  const tipoPrem=(parseFloat(document.getElementById('ml-com-pct').value)||0)>14;
+  if(!okFee){limparCategoria('⚠️ Achei a categoria "'+limparTxt(c.category_name)+'", mas não consegui ler a comissão dela no ML. Usando o padrão 12% / 17%: confira o campo "Comissão ML".');return;}
+  const tipoPrem=(tipoAnuncioAtual==='premium');
   st.style.color='#22c55e';
   st.innerHTML='✅ Categoria: <strong>'+limparTxt(c.category_name)+'</strong> — comissão '+(tipoPrem?'Premium '+premiumBase:'Clássico '+classicoBase)+'% (Clássico '+classicoBase+'% · Premium '+premiumBase+'%)';
   if(info) info.style.display='none';
@@ -1959,7 +1981,8 @@ async function selecionarCategoria(catId,nome){
   sel.style.display='block';
   sel.textContent='⏳ Buscando taxa de '+nome+'...';
   try{
-    var preco=parseFloat(document.getElementById('preco_venda').value)||parseFloat(document.getElementById('custo').value)*2||100;
+    var preco=parseFloat(document.getElementById('preco_venda').value)||ultimoPrecoCalc||parseFloat(document.getElementById('custo').value)*2||100;
+    _faixaFee=faixaPreco(preco);
     var res=await fetch(APPS_SCRIPT_URL+'?action=get_fee&cat_id='+catId+'&price='+preco);
     var data=await res.json();
     if(data.classico_pct){
@@ -1971,17 +1994,18 @@ async function selecionarCategoria(catId,nome){
       if(lblP) lblP.textContent=premiumBase+'%';
       var infoEl=document.getElementById('com-info-ml');
       if(infoEl) infoEl.textContent='Categoria: '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'%';
-      sel.textContent='✅ '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'%';
+      sel.textContent='✅ '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'% (lido agora do ML, preço de referência R$ '+preco.toFixed(2).replace('.',',')+')';
       catNomeSel=nome; catIdSel=catId;
-      var isTipoPremium=parseFloat(document.getElementById('ml-com-pct').value)>14;
-      setTipoAnuncio(isTipoPremium?'premium':'classico');
+      var stF=document.getElementById('cat-auto-status');
+      if(stF){stF.style.color='#22c55e';stF.textContent='✅ Categoria: '+limparTxt(nome)+' — Clássico '+classicoBase+'% · Premium '+premiumBase+'% (lido agora do ML para o preço de R$ '+preco.toFixed(2).replace('.',',')+')';}
+      setTipoAnuncio(tipoAnuncioAtual);
       salvarUltimo();
       return true;
     } else {
-      sel.textContent='⚠️ Não foi possível obter a taxa. Usando padrão.';
+      limparCategoria('⚠️ Não foi possível obter a taxa desta categoria no ML. Usando o padrão 12% / 17%.');
       return false;
     }
-  }catch(e){sel.textContent='⚠️ Erro ao buscar taxa. Mantendo valor atual.';return false;}
+  }catch(e){limparCategoria('⚠️ Erro ao buscar a taxa no ML. Usando o padrão 12% / 17%.');return false;}
 }
 
 // ═══════════════════════════════════
@@ -2075,11 +2099,11 @@ async function buscarCustoTiny(){
       status.style.color='#ef4444';status.textContent='⛔ '+data.erro;
     } else if(!(data.custo>0)){
       status.style.color='#f59e0b';status.textContent='⚠️ "'+(data.nome||sku)+'" está na lista, mas sem custo. Digite o custo e clique em "💾 Salvar no cadastro de produtos".';
-      if(data.nome){ document.getElementById('prod_nome').value=data.nome; detectarCategoria(); }
+      if(data.nome){ document.getElementById('prod_nome').value=data.nome; detectarCategoria(); } else { limparCategoria('Produto sem nome no cadastro: usando o padrão 12% / 17%.'); }
     } else {
       document.getElementById('custo').value=data.custo.toFixed(2);
       var nomeEl=document.getElementById('prod_nome');
-      if(data.nome){ nomeEl.value=data.nome; detectarCategoria(); }
+      if(data.nome){ nomeEl.value=data.nome; detectarCategoria(); } else { limparCategoria('Produto sem nome no cadastro: usando o padrão 12% / 17%.'); }
       var medidasTxt='', faltaMedida='';
       /* sempre limpa antes: se o produto não tem peso/medidas no cadastro, não pode herdar os do produto anterior */
       document.getElementById('peso_global').value='';
@@ -2387,6 +2411,12 @@ function aplicarEstado(o){
   sincronizarPeso();
   calcPromo();
   calcAcos();
+  /* a taxa guardada pode ser de outro dia/produto: relê da API do ML (categoria escolhida à mão, senão pelo nome) */
+  setTimeout(function(){
+    if(o.catId){ selecionarCategoria(o.catId,o.catNome||''); }
+    else if(((o.prod_nome||'')+'').trim().length>=4){ detectarCategoria(true); }
+    else { limparCategoria(''); }
+  },0);
 }
 
 var timerSalvar=null;
@@ -2451,6 +2481,8 @@ function limparTudo(){
   var camp=document.getElementById('sh_campanha');
   if(camp)camp.checked=false;
   document.getElementById('acos-resultado').style.display='none';
+  _catUltimoNome='';
+  limparCategoria('');
   sincronizarPeso();
   calc();
   salvarUltimo();
