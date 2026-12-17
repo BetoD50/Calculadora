@@ -1945,11 +1945,28 @@ async function detectarCategoria(force){
   st.style.color='#9ca3af'; st.textContent='⏳ Descobrindo a categoria de "'+nome+'"...';
   op.innerHTML='';
   try{
-    const r=await fetch('https://api.mercadolibre.com/sites/MLB/domain_discovery/search?limit=4&q='+encodeURIComponent(nome));
-    const lista=(await r.json()).filter(function(x){return x&&x.category_id;});
+    /* O ML escolhe a categoria pelo nome inteiro e erra com nomes longos (ex.: "Maleta de Ferramentas Eda 117 Pecas" vinha como "Kits de Ferramentas Combinadas").
+       Busca com o nome inteiro e com o começo do nome, junta as opcoes e escolhe a categoria cujo nome mais combina com as palavras do produto. */
+    const palavras=nome.split(/\s+/);
+    const consultas=[nome];
+    if(palavras.length>3) consultas.push(palavras.slice(0,3).join(' '));
+    if(palavras.length>2) consultas.push(palavras.slice(0,2).join(' '));
+    const vistos={}, lista=[];
+    for(const q of consultas){
+      try{
+        const r=await fetch('https://api.mercadolibre.com/sites/MLB/domain_discovery/search?limit=6&q='+encodeURIComponent(q));
+        const j=await r.json();
+        (Array.isArray(j)?j:[]).forEach(function(x){if(x&&x.category_id&&!vistos[x.category_id]){vistos[x.category_id]=1;lista.push(x);}});
+      }catch(e){}
+    }
     if(!lista.length){limparCategoria('⚠️ Não achei a categoria desse nome. Usando o padrão 12% / 17%. Use "Escolher a categoria manualmente" ou ajuste a comissão.');return;}
+    const _stop={de:1,da:1,do:1,das:1,dos:1,para:1,e:1,com:1,em:1,outras:1,outros:1};
+    const _tok=function(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w&&!_stop[w];}).map(function(w){return w.length>3?w.replace(/s$/,''):w;});};
+    const nomeTok={}; _tok(nome).forEach(function(w){nomeTok[w]=1;});
+    lista.forEach(function(c,i){const t=_tok(c.category_name); c._score=t.length?t.filter(function(w){return nomeTok[w];}).length/t.length:0; c._ord=i;});
+    lista.sort(function(x,y){return (y._score-x._score)||(x._ord-y._ord);});
     await escolherCategoriaAuto(lista[0]);
-    lista.slice(1,4).forEach(function(c){
+    lista.slice(1,6).forEach(function(c){
       const b=document.createElement('button');
       b.type='button'; b.textContent='ou: '+c.category_name+(c.domain_name?' ('+c.domain_name+')':'');
       b.style.cssText='font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid #2a2f3e;background:transparent;color:#9ca3af;cursor:pointer;';
