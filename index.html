@@ -2107,6 +2107,8 @@ async function buscarCustoTiny(){
   var status=document.getElementById('tiny-status');
   var btn=document.getElementById('btn-tiny');
   if(!sku){status.style.color='#f59e0b';status.textContent='⚠️ Digite o SKU do produto.';skuEl.focus();return;}
+  // cada busca de SKU começa no Clássico (o tipo guardado de outro produto não pode vazar para este)
+  if(!/^mlb-?\d+$/i.test(sku)&&typeof setTipoAnuncio==='function')setTipoAnuncio('classico');
   if(/^mlb-?\d+$/i.test(sku)){
     // código de anúncio do ML: não há custo por MLB, então busca o gasto de Ads direto
     status.style.color='#6b7280';status.textContent='ℹ️ Código de anúncio do ML: o custo busca só por SKU. Busquei o gasto de Ads (veja no bloco de Ads, mais abaixo).';
