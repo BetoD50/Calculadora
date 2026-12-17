@@ -2581,7 +2581,7 @@ window.addEventListener('DOMContentLoaded',function(){
 (function(){
   function ini(){
     var abertos={'card-veredito':1,'card-roas':1};
-    var recolher=['card-meus-produtos','card-vendidos','card-mudancas','card-tabela','card-ads','card-kits','card-comparativo-plats','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
+    var recolher=['card-meus-produtos','card-vendidos','card-mudancas','card-tabela','card-ads','card-kits','card-comparativo-ml','card-frete-ml','card-frete-sh','card-com-info'];
     // cartao "Meus Produtos" (sem id): o primeiro .card da pagina
     var lista=[];
     recolher.forEach(function(id){
@@ -2606,7 +2606,7 @@ window.addEventListener('DOMContentLoaded',function(){
       var ancora=document.getElementById('card-produto-custos');
       cont.insertBefore(lay,ancora);
       ['card-produto-custos','card-regras','card-meus-produtos'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
-      ['resultado-principal','metricas','card-veredito','btn-cen','cenarios','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
+      ['resultado-principal','metricas','card-comparativo-plats','card-veredito','btn-cen','cenarios','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
     })();
     // blocos secundarios: recolhidos em "Mais ferramentas" (continuam funcionando)
     (function(){
@@ -2614,7 +2614,7 @@ window.addEventListener('DOMContentLoaded',function(){
       var d=document.createElement('details');d.id='mais-ferramentas';d.className='mais-ferr';
       var sm=document.createElement('summary');sm.textContent='➕ Mais ferramentas (Ads, ROAS, promoção, kits, comparativos, tabela, vendidos)';
       d.appendChild(sm);
-      ['card-promo','card-roas','card-ads','card-vendidos','card-mudancas','card-tabela','card-kits','card-comparativo-plats','card-comparativo-ml'].forEach(function(i){var e=document.getElementById(i);if(e)d.appendChild(e);});
+      ['card-promo','card-roas','card-ads','card-vendidos','card-mudancas','card-tabela','card-kits','card-comparativo-ml'].forEach(function(i){var e=document.getElementById(i);if(e)d.appendChild(e);});
       var lay=document.getElementById('layout-2col');
       if(lay&&lay.nextSibling)cont.insertBefore(d,lay.nextSibling);else cont.appendChild(d);
       // custo de marketing recolhido dentro de Regras da plataforma
