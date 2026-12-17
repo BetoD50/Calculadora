@@ -1609,11 +1609,6 @@ function calc(){
   const com=getComissao(preco);
   const imp=preco*(impPct/100);
   ultimoPrecoCalc=precoM>0?precoM:precoSug;
-  if(plat==='ml'&&catIdSel&&_faixaFee>=0&&faixaPreco(ultimoPrecoCalc)!==_faixaFee&&_refetchFee<2){
-    _refetchFee++;
-    var _cid=catIdSel,_cn=catNomeSel;
-    setTimeout(function(){selecionarCategoria(_cid,_cn);},0);
-  }
   (function(){
     var av=document.getElementById('aviso-mk'); if(!av) return; av.style.display='none'; return;
     var l=[];
@@ -1924,6 +1919,7 @@ async function carregarCategorias(catId){
 // Detecta a categoria do ML pelo nome do produto e já traz a comissão.
 let _catUltimoNome='';
 let _faixaFee=-1, _refetchFee=0;
+const PRECO_REF_TAXA=1000;
 /* faixa de preço em que o ML pode mudar a tarifa de algumas categorias (R$150 a R$700) */
 function faixaPreco(p){return p<150?0:(p<=700?1:2);}
 /* volta ao padrão 12% / 17% e apaga a categoria: assim uma taxa de outro produto nunca fica "grudada" */
@@ -1981,8 +1977,8 @@ async function selecionarCategoria(catId,nome){
   sel.style.display='block';
   sel.textContent='⏳ Buscando taxa de '+nome+'...';
   try{
-    var preco=parseFloat(document.getElementById('preco_venda').value)||ultimoPrecoCalc||parseFloat(document.getElementById('custo').value)*2||100;
-    _faixaFee=faixaPreco(preco);
+    /* Taxa da CATEGORIA (a da tabela do ML), nao a de uma promocao por faixa de preco: pede com preco de referencia acima de R$ 700, onde nao ha reducao. O preco do produto nao muda a comissao. */
+    var preco=PRECO_REF_TAXA;
     var res=await fetch(APPS_SCRIPT_URL+'?action=get_fee&cat_id='+catId+'&price='+preco);
     var data=await res.json();
     if(data.classico_pct){
@@ -1994,10 +1990,10 @@ async function selecionarCategoria(catId,nome){
       if(lblP) lblP.textContent=premiumBase+'%';
       var infoEl=document.getElementById('com-info-ml');
       if(infoEl) infoEl.textContent='Categoria: '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'%';
-      sel.textContent='✅ '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'% (lido agora do ML, preço de referência R$ '+preco.toFixed(2).replace('.',',')+')';
+      sel.textContent='✅ '+nome+' — Clássico: '+classicoBase+'% — Premium: '+premiumBase+'% (taxa da categoria, lida agora do ML)';
       catNomeSel=nome; catIdSel=catId;
       var stF=document.getElementById('cat-auto-status');
-      if(stF){stF.style.color='#22c55e';stF.textContent='✅ Categoria: '+limparTxt(nome)+' — Clássico '+classicoBase+'% · Premium '+premiumBase+'% (lido agora do ML para o preço de R$ '+preco.toFixed(2).replace('.',',')+')';}
+      if(stF){stF.style.color='#22c55e';stF.textContent='✅ Categoria: '+limparTxt(nome)+' — Clássico '+classicoBase+'% · Premium '+premiumBase+'% (taxa da categoria, lida agora do ML)';}
       setTipoAnuncio(tipoAnuncioAtual);
       salvarUltimo();
       return true;
