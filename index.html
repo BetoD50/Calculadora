@@ -108,6 +108,23 @@ input:focus, select:focus { border-color: var(--accent, #FFE600); }
 .det-enxuto>summary::-webkit-details-marker{display:none;}
 .det-enxuto[open]>summary{border-bottom:1px solid #1a1f2e;}
 .det-enxuto>div{padding:10px 12px;margin:0;}
+
+/* layout enxuto: campos e areas maiores */
+.container{max-width:1500px!important;}
+.card{padding:26px;}
+label{font-size:14px;margin-bottom:6px;color:#9ca3af;}
+input,select{font-size:18px;padding:14px 14px;border-radius:9px;}
+.card-title{font-size:13px;margin-bottom:18px;}
+.grid-2,.grid-3{gap:16px;}
+.res-preco{font-size:52px;}
+.res-detalhe{font-size:14px;}
+.metrica-val{font-size:24px;}
+.metrica-label{font-size:12px;}
+.plat-tab{font-size:16px;padding:14px;}
+#btn-classico,#btn-premium{font-size:15px!important;padding:12px!important;}
+.mais-ferr{margin-top:18px;border:1px dashed #2a2f3e;border-radius:12px;padding:6px 16px 14px;}
+.mais-ferr>summary{cursor:pointer;padding:12px 4px;font-size:14px;font-weight:700;color:#9ca3af;}
+.mais-ferr[open]>summary{margin-bottom:12px;border-bottom:1px solid #1a1f2e;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -2588,8 +2605,27 @@ window.addEventListener('DOMContentLoaded',function(){
       lay.appendChild(esq);lay.appendChild(dir);
       var ancora=document.getElementById('card-produto-custos');
       cont.insertBefore(lay,ancora);
-      ['card-produto-custos','card-regras','card-promo','card-meus-produtos','card-vendidos','card-mudancas','card-tabela','card-ads'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
-      ['resultado-principal','metricas','card-veredito','card-roas','btn-cen','cenarios','card-comparativo-plats','card-comparativo-ml','card-kits','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
+      ['card-produto-custos','card-regras','card-meus-produtos'].forEach(function(i){var e=document.getElementById(i);if(e)esq.appendChild(e);});
+      ['resultado-principal','metricas','card-veredito','btn-cen','cenarios','card-frete-ml','card-frete-sh','card-com-info'].forEach(function(i){var e=document.getElementById(i);if(e)dir.appendChild(e);});
+    })();
+    // blocos secundarios: recolhidos em "Mais ferramentas" (continuam funcionando)
+    (function(){
+      var cont=document.querySelector('.container');if(!cont||document.getElementById('mais-ferramentas'))return;
+      var d=document.createElement('details');d.id='mais-ferramentas';d.className='mais-ferr';
+      var sm=document.createElement('summary');sm.textContent='➕ Mais ferramentas (Ads, ROAS, promoção, kits, comparativos, tabela, vendidos)';
+      d.appendChild(sm);
+      ['card-promo','card-roas','card-ads','card-vendidos','card-mudancas','card-tabela','card-kits','card-comparativo-plats','card-comparativo-ml'].forEach(function(i){var e=document.getElementById(i);if(e)d.appendChild(e);});
+      var lay=document.getElementById('layout-2col');
+      if(lay&&lay.nextSibling)cont.insertBefore(d,lay.nextSibling);else cont.appendChild(d);
+      // custo de marketing recolhido dentro de Regras da plataforma
+      var ma=document.getElementById('mk_ads');
+      var bloco=ma&&ma.closest('div[style*="border-top"]');
+      if(bloco&&!bloco.dataset.env){
+        bloco.dataset.env='1';
+        var dm=document.createElement('details');dm.className='det-enxuto';
+        var s2=document.createElement('summary');s2.textContent='📣 Custo de marketing (Ads, desconto, afiliado, cupom) — opcional';
+        bloco.parentNode.insertBefore(dm,bloco);dm.appendChild(s2);dm.appendChild(bloco);
+      }
     })();
     // recolher blocos longos dentro de Produto e Custos (dimensoes e tabelas de taxa)
     (function(){
